@@ -1,0 +1,29 @@
+{
+  "name": "openrun-nft-tools",
+  "version": "1.0.0",
+  "description": "Mass upload images to Pinata IPFS, generate ERC-1155 metadata, mint NFTs, and sync to MySQL",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "upload-images": "ts-node src/index.ts upload-images",
+    "generate-metadata": "ts-node src/index.ts generate-metadata",
+    "set-base-uri": "ts-node src/index.ts set-base-uri",
+    "mint-tokens": "ts-node src/index.ts mint-tokens",
+    "sync-db": "ts-node src/index.ts sync-db",
+    "pipeline": "ts-node src/index.ts pipeline"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.1",
+    "mysql2": "^3.11.0",
+    "pinata": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.4"
+  }
+}
