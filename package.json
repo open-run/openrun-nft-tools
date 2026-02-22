@@ -9,10 +9,13 @@
     "dev": "ts-node src/index.ts",
     "upload-images": "ts-node src/index.ts upload-images",
     "generate-metadata": "ts-node src/index.ts generate-metadata",
+    "upload-metadata": "ts-node src/index.ts upload-metadata",
     "set-base-uri": "ts-node src/index.ts set-base-uri",
     "mint-tokens": "ts-node src/index.ts mint-tokens",
     "sync-db": "ts-node src/index.ts sync-db",
-    "pipeline": "ts-node src/index.ts pipeline"
+    "pipeline": "ts-node src/index.ts pipeline",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "commander": "^12.1.0",
@@ -24,6 +27,7 @@
   "devDependencies": {
     "@types/node": "^22.5.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.5.4"
+    "typescript": "^5.5.4",
+    "vitest": "^4.0.18"
   }
 }
