@@ -39,3 +39,25 @@ export interface PipelineResult {
   mintTxHash?: string;
   dbRecords: number;
 }
+
+export interface GroupUploadItem {
+  name: string;
+  type: "file" | "folder";
+  cid: string;
+  ipfsUrl: string;
+  fileId: string;
+}
+
+export interface GroupUploadResult {
+  groupName: string;
+  groupId: string;
+  parentFolder: string;
+  category: string;
+  items: GroupUploadItem[];
+}
+
+export interface GroupedUploadResults {
+  groups: GroupUploadResult[];
+  totalItems: number;
+  totalGroups: number;
+}
