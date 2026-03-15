@@ -1,54 +1,81 @@
 import { Command } from "commander";
 import fs from "fs";
 import path from "path";
-import { generateMetadata } from "../services/metadataService";
-import { uploadMetadataFolder } from "../services/pinataService";
-import { UploadResult } from "../types";
+import { generateMetadataFromGrouped } from "../services/metadataService";
+import { GroupedUploadResults } from "../types";
 
 const OUTPUT_DIR = "./output";
 const METADATA_DIR = "./output/metadata";
 
+function isValidGroupedUploadResults(
+  value: unknown
+): value is GroupedUploadResults {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const groups = (value as { groups?: unknown }).groups;
+  if (!Array.isArray(groups)) {
+    return false;
+  }
+
+  for (const group of groups) {
+    if (!group || typeof group !== "object") {
+      return false;
+    }
+
+    const items = (group as { items?: unknown }).items;
+    if (!Array.isArray(items)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export const generateMetadataCommand = new Command("generate-metadata")
-  .description(
-    "Generate ERC-1155 metadata from upload results and upload to Pinata"
-  )
+  .description("Generate ERC-1155 metadata JSONs from grouped upload results")
   .option(
     "-i, --input <path>",
-    "Upload results JSON file",
-    path.join(OUTPUT_DIR, "upload-results.json")
+    "Grouped upload results JSON file",
+    path.join(OUTPUT_DIR, "grouped-upload-results.json")
   )
-  .option("-s, --start-id <number>", "Starting token ID", "1")
-  .option("--skip-upload", "Skip uploading metadata folder to Pinata")
   .action(async (opts) => {
     const inputPath = path.resolve(opts.input);
     if (!fs.existsSync(inputPath)) {
-      console.error(`Upload results not found: ${inputPath}`);
+      console.error(`Grouped upload results not found: ${inputPath}`);
       console.error("Run 'upload-images' first.");
       process.exit(1);
     }
 
-    const uploadResults: UploadResult[] = JSON.parse(
-      fs.readFileSync(inputPath, "utf-8")
+    const parsed: unknown = JSON.parse(fs.readFileSync(inputPath, "utf-8"));
+    if (!isValidGroupedUploadResults(parsed)) {
+      console.error("Invalid grouped upload results format in input JSON.");
+      process.exit(1);
+    }
+
+    const groupedResults = parsed;
+
+    const totalItems = groupedResults.groups.reduce(
+      (sum, g) => sum + g.items.length,
+      0
+    );
+    console.log(
+      `\nGenerating metadata for ${totalItems} items across ${groupedResults.groups.length} groups...\n`
     );
 
-    console.log(`\nGenerating metadata for ${uploadResults.length} tokens...\n`);
-    const metadataResults = generateMetadata(uploadResults, METADATA_DIR, {
-      startTokenId: parseInt(opts.startId, 10),
-    });
+    const metadataResults = generateMetadataFromGrouped(
+      groupedResults,
+      METADATA_DIR
+    );
 
     const metadataResultsPath = path.join(OUTPUT_DIR, "metadata-results.json");
     fs.writeFileSync(
       metadataResultsPath,
       JSON.stringify(metadataResults, null, 2)
     );
-
-    if (!opts.skipUpload) {
-      console.log("\nUploading metadata folder to Pinata...\n");
-      const metadataCID = await uploadMetadataFolder(METADATA_DIR);
-
-      const cidPath = path.join(OUTPUT_DIR, "metadata-cid.txt");
-      fs.writeFileSync(cidPath, metadataCID);
-      console.log(`\nMetadata CID: ${metadataCID}`);
-      console.log(`Saved to ${cidPath}`);
-    }
+    console.log(`\nSaved metadata results to ${metadataResultsPath}`);
+    console.log(
+      "Review the generated JSONs in ./output/metadata/, then run 'upload-metadata'."
+    );
   });

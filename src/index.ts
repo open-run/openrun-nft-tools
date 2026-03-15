@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { uploadImagesCommand } from "./commands/uploadImages";
 import { generateMetadataCommand } from "./commands/generateMetadata";
+import { uploadMetadataCommand } from "./commands/uploadMetadata";
 import { setBaseUriCommand } from "./commands/setBaseUri";
 import { mintTokensCommand } from "./commands/mintTokens";
 import { syncDbCommand } from "./commands/syncDb";
@@ -17,6 +18,7 @@ program
 
 program.addCommand(uploadImagesCommand);
 program.addCommand(generateMetadataCommand);
+program.addCommand(uploadMetadataCommand);
 program.addCommand(setBaseUriCommand);
 program.addCommand(mintTokensCommand);
 program.addCommand(syncDbCommand);
