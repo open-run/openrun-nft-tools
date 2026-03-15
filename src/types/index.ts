@@ -6,17 +6,27 @@ export interface NFTMetadata {
   attributes?: { trait_type: string; value: string | number }[];
 }
 
+export type Category =
+  | "body_acc"
+  | "head_acc"
+  | "ear_acc"
+  | "top"
+  | "shoes"
+  | "face"
+  | "skin"
+  | "pants"
+  | "hair";
+
+export type Rarity = "common" | "rare" | "epic";
+
 export interface NFTRecord {
-  id?: number;
   tokenId: bigint;
   name: string;
-  description: string;
-  imageCID: string;
-  metadataCID: string;
-  contractAddress: string;
-  txHash?: string;
-  mintedTo?: string;
-  createdAt?: Date;
+  description: string | null;
+  category: Category;
+  rarity: Rarity;
+  thumbnailCid: string | null;
+  avatarCid: string | null;
 }
 
 export interface GroupUploadItem {

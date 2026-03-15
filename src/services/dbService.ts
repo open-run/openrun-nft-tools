@@ -14,6 +14,8 @@ function getPool(): mysql.Pool {
       database: config.dbName,
       waitForConnections: true,
       connectionLimit: 10,
+      supportBigNumbers: true,
+      bigNumberStrings: false,
     });
   }
   return pool;
@@ -22,64 +24,41 @@ function getPool(): mysql.Pool {
 export async function ensureTable(): Promise<void> {
   const sql = `
     CREATE TABLE IF NOT EXISTS TB_NFTS (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      token_id INT NOT NULL,
-      name VARCHAR(255) NOT NULL,
-      description TEXT,
-      image_cid VARCHAR(255) NOT NULL,
-      metadata_cid VARCHAR(255) NOT NULL,
-      contract_address VARCHAR(42) NOT NULL,
-      tx_hash VARCHAR(66),
-      minted_to VARCHAR(42),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE KEY uq_token_contract (token_id, contract_address)
+      token_id DECIMAL(78,0) NOT NULL PRIMARY KEY,
+      name VARCHAR(32) NOT NULL,
+      description VARCHAR(128) NULL,
+      category ENUM('body_acc','head_acc','ear_acc','top','shoes','face','skin','pants','hair') NOT NULL,
+      rarity ENUM('common','rare','epic') NOT NULL,
+      thumbnail_cid VARCHAR(64) NULL,
+      avatar_cid VARCHAR(64) NULL
     )
   `;
   await getPool().execute(sql);
   console.log("✓ TB_NFTS table ensured");
 }
 
-export async function insertNFT(record: NFTRecord): Promise<number> {
-  const sql = `
-    INSERT INTO TB_NFTS (token_id, name, description, image_cid, metadata_cid, contract_address, tx_hash, minted_to)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `;
-  const [result] = await getPool().execute(sql, [
-    record.tokenId,
-    record.name,
-    record.description,
-    record.imageCID,
-    record.metadataCID,
-    record.contractAddress,
-    record.txHash || null,
-    record.mintedTo || null,
-  ]);
-  return (result as mysql.ResultSetHeader).insertId;
-}
-
 export async function insertBatchNFTs(records: NFTRecord[]): Promise<number> {
   if (records.length === 0) return 0;
 
   const sql = `
-    INSERT INTO TB_NFTS (token_id, name, description, image_cid, metadata_cid, contract_address, tx_hash, minted_to)
+    INSERT INTO TB_NFTS (token_id, name, description, category, rarity, thumbnail_cid, avatar_cid)
     VALUES ?
     ON DUPLICATE KEY UPDATE
       name = VALUES(name),
       description = VALUES(description),
-      image_cid = VALUES(image_cid),
-      metadata_cid = VALUES(metadata_cid),
-      tx_hash = VALUES(tx_hash),
-      minted_to = VALUES(minted_to)
+      category = VALUES(category),
+      rarity = VALUES(rarity),
+      thumbnail_cid = VALUES(thumbnail_cid),
+      avatar_cid = VALUES(avatar_cid)
   `;
   const values = records.map((r) => [
     r.tokenId,
     r.name,
     r.description,
-    r.imageCID,
-    r.metadataCID,
-    r.contractAddress,
-    r.txHash || null,
-    r.mintedTo || null,
+    r.category,
+    r.rarity,
+    r.thumbnailCid,
+    r.avatarCid,
   ]);
 
   const conn = getPool();
@@ -90,29 +69,22 @@ export async function insertBatchNFTs(records: NFTRecord[]): Promise<number> {
 }
 
 export async function getNFTByTokenId(
-  tokenId: number,
-  contractAddress?: string
+  tokenId: bigint
 ): Promise<NFTRecord | null> {
-  const sql = contractAddress
-    ? "SELECT * FROM TB_NFTS WHERE token_id = ? AND contract_address = ?"
-    : "SELECT * FROM TB_NFTS WHERE token_id = ?";
-  const params = contractAddress ? [tokenId, contractAddress] : [tokenId];
-  const [rows] = await getPool().execute(sql, params);
+  const sql = "SELECT * FROM TB_NFTS WHERE token_id = ?";
+  const [rows] = await getPool().execute(sql, [tokenId]);
   const records = rows as any[];
   if (records.length === 0) return null;
 
   const r = records[0];
   return {
-    id: r.id,
     tokenId: r.token_id,
     name: r.name,
     description: r.description,
-    imageCID: r.image_cid,
-    metadataCID: r.metadata_cid,
-    contractAddress: r.contract_address,
-    txHash: r.tx_hash,
-    mintedTo: r.minted_to,
-    createdAt: r.created_at,
+    category: r.category,
+    rarity: r.rarity,
+    thumbnailCid: r.thumbnail_cid,
+    avatarCid: r.avatar_cid,
   };
 }
 
