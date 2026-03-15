@@ -8,7 +8,7 @@ export interface NFTMetadata {
 
 export interface NFTRecord {
   id?: number;
-  tokenId: number;
+  tokenId: bigint;
   name: string;
   description: string;
   imageCID: string;
@@ -17,27 +17,6 @@ export interface NFTRecord {
   txHash?: string;
   mintedTo?: string;
   createdAt?: Date;
-}
-
-export interface UploadResult {
-  fileName: string;
-  cid: string;
-  ipfsUrl: string;
-}
-
-export interface MetadataGenerationResult {
-  tokenId: number;
-  filePath: string;
-  fileName: string;
-  imageCID: string;
-}
-
-export interface PipelineResult {
-  uploadedImages: UploadResult[];
-  metadataCID: string;
-  baseURI: string;
-  mintTxHash?: string;
-  dbRecords: number;
 }
 
 export interface GroupUploadItem {
@@ -60,4 +39,14 @@ export interface GroupedUploadResults {
   groups: GroupUploadResult[];
   totalItems: number;
   totalGroups: number;
+}
+
+export interface GroupMetadataResult {
+  name: string;         // item name without extension (e.g., "shoes1")
+  nameHash: string;     // SHA3-256 hex of name — used as file stem and future token ID
+  fileName: string;     // nameHash + ".json"
+  filePath: string;     // absolute path to the generated JSON
+  imageCID: string;     // raw CID string
+  category: string;     // from GroupUploadResult.category
+  parentFolder: string; // from GroupUploadResult.parentFolder
 }

@@ -1,43 +1,70 @@
 import { Command } from "commander";
+import fs from "fs";
+import path from "path";
 import {
   mintToken,
   mintBatchTokens,
 } from "../services/contractService";
+import { GroupMetadataResult } from "../types";
+
+const OUTPUT_DIR = "./output";
 
 export const mintTokensCommand = new Command("mint-tokens")
   .description("Mint NFT tokens on the OpenRun contract")
   .requiredOption("-t, --to <address>", "Recipient wallet address")
-  .requiredOption(
-    "-r, --range <start-end>",
-    "Token ID range, e.g. 1-10"
+  .option(
+    "--token-ids <hex,...>",
+    "Comma-separated hex token IDs to mint (default: all from metadata-results.json)"
   )
   .option("-a, --amount <number>", "Amount per token", "1")
   .action(async (opts) => {
-    const [startStr, endStr] = opts.range.split("-");
-    const start = parseInt(startStr, 10);
-    const end = parseInt(endStr, 10);
     const amount = parseInt(opts.amount, 10);
+    let tokenIds: bigint[];
 
-    if (isNaN(start) || isNaN(end) || start > end) {
-      console.error("Invalid range. Use format: start-end (e.g. 1-10)");
-      process.exit(1);
+    if (opts.tokenIds) {
+      // Manual hex token IDs provided
+      tokenIds = opts.tokenIds.split(",").map((hex: string) => {
+        const trimmed = hex.trim();
+        return BigInt(trimmed.startsWith("0x") ? trimmed : "0x" + trimmed);
+      });
+    } else {
+      // Default: read all token IDs from metadata-results.json
+      const metadataResultsPath = path.join(OUTPUT_DIR, "metadata-results.json");
+      if (!fs.existsSync(metadataResultsPath)) {
+        console.error("No --token-ids provided and metadata-results.json not found.");
+        console.error("Run 'generate-metadata' first or pass --token-ids.");
+        process.exit(1);
+      }
+
+      const metadataResults: GroupMetadataResult[] = JSON.parse(
+        fs.readFileSync(metadataResultsPath, "utf-8")
+      );
+      tokenIds = metadataResults.map((m) => BigInt("0x" + m.nameHash));
     }
 
-    const tokenIds = Array.from(
-      { length: end - start + 1 },
-      (_, i) => start + i
-    );
     const amounts = tokenIds.map(() => amount);
 
-    console.log(
-      `\nMinting tokens ${start}-${end} (amount: ${amount} each) to ${opts.to}...\n`
-    );
+    console.log(`\nMinting ${tokenIds.length} token(s) (amount: ${amount} each) to ${opts.to}...\n`);
 
+    let txHash: string;
     if (tokenIds.length === 1) {
-      const txHash = await mintToken(opts.to, tokenIds[0], amount);
-      console.log(`\nDone. TX: ${txHash}`);
+      txHash = await mintToken(opts.to, tokenIds[0], amount);
     } else {
-      const txHash = await mintBatchTokens(opts.to, tokenIds, amounts);
-      console.log(`\nDone. TX: ${txHash}`);
+      txHash = await mintBatchTokens(opts.to, tokenIds, amounts);
     }
+
+    console.log(`\nDone. TX: ${txHash}`);
+
+    // Save mint result for sync-db to pick up
+    fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+    const mintResult = {
+      txHash,
+      mintedTo: opts.to,
+      tokenCount: tokenIds.length,
+      amount,
+      tokenIds: tokenIds.map((id) => "0x" + id.toString(16)),
+    };
+    const mintResultPath = path.join(OUTPUT_DIR, "mint-result.json");
+    fs.writeFileSync(mintResultPath, JSON.stringify(mintResult, null, 2));
+    console.log(`Mint result saved to ${mintResultPath}`);
   });

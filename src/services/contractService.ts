@@ -29,7 +29,7 @@ export async function setBaseURI(baseURI: string): Promise<string> {
 
 export async function mintToken(
   to: string,
-  tokenId: number,
+  tokenId: bigint,
   amount: number
 ): Promise<string> {
   console.log(`Minting token ${tokenId} (amount: ${amount}) to ${to}...`);
@@ -44,7 +44,7 @@ export async function mintToken(
 
 export async function mintBatchTokens(
   to: string,
-  tokenIds: number[],
+  tokenIds: bigint[],
   amounts: number[]
 ): Promise<string> {
   console.log(
@@ -59,7 +59,7 @@ export async function mintBatchTokens(
   return tx.hash;
 }
 
-export async function getTokenURI(tokenId: number): Promise<string> {
+export async function getTokenURI(tokenId: bigint): Promise<string> {
   const contract = getContract();
   return await contract.uri(tokenId);
 }
