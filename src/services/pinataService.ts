@@ -3,7 +3,6 @@ import fs from "fs";
 import path from "path";
 import { config } from "../config";
 import {
-  UploadResult,
   GroupUploadItem,
   GroupUploadResult,
   GroupedUploadResults,
@@ -18,38 +17,6 @@ const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"];
 
 function isImageFile(fileName: string): boolean {
   return IMAGE_EXTENSIONS.includes(path.extname(fileName).toLowerCase());
-}
-
-export async function uploadImages(
-  imagesDir: string
-): Promise<UploadResult[]> {
-  const absDir = path.resolve(imagesDir);
-  const files = fs.readdirSync(absDir).filter(isImageFile).sort();
-
-  if (files.length === 0) {
-    throw new Error(`No image files found in ${absDir}`);
-  }
-
-  console.log(`Found ${files.length} images to upload...`);
-  const results: UploadResult[] = [];
-
-  for (const fileName of files) {
-    const filePath = path.join(absDir, fileName);
-    const fileBuffer = fs.readFileSync(filePath);
-    const file = new File([fileBuffer], fileName, {
-      type: `image/${path.extname(fileName).slice(1)}`,
-    });
-
-    console.log(`  Uploading ${fileName}...`);
-    const upload = await pinata.upload.file(file);
-    const cid = upload.cid;
-    const ipfsUrl = `ipfs://${cid}`;
-
-    results.push({ fileName, cid, ipfsUrl });
-    console.log(`  Done: ${fileName} -> ${cid}`);
-  }
-
-  return results;
 }
 
 /**
