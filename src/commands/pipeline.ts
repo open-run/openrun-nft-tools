@@ -45,7 +45,8 @@ export const pipelineCommand = new Command("pipeline")
     console.log("\n═══ Step 2: Generate Metadata ═══\n");
     const metadataResults: GroupMetadataResult[] = generateMetadataFromGrouped(
       uploadResults,
-      METADATA_DIR
+      METADATA_DIR,
+      opts.dir
     );
     const metadataResultsPath = path.join(OUTPUT_DIR, "metadata-results.json");
     fs.writeFileSync(metadataResultsPath, JSON.stringify(metadataResults, null, 2));
@@ -78,7 +79,7 @@ export const pipelineCommand = new Command("pipeline")
 
     // Step 5: Mint tokens
     let mintTxHash: string | undefined;
-    const tokenIds = metadataResults.map((m) => BigInt("0x" + m.nameHash));
+    const tokenIds = metadataResults.map((m) => BigInt(m.nameHash));
     const mintAmount = parseInt(opts.amount, 10);
     if (!opts.skipMint) {
       console.log(`\nWill mint ${tokenIds.length} token(s) (amount: ${mintAmount} each) to ${opts.to}`);

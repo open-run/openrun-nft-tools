@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import fs from "fs";
 import path from "path";
+import { config } from "../config";
 import { generateMetadataFromGrouped } from "../services/metadataService";
 import { GroupedUploadResults } from "../types";
 
@@ -66,7 +67,8 @@ export const generateMetadataCommand = new Command("generate-metadata")
 
     const metadataResults = generateMetadataFromGrouped(
       groupedResults,
-      METADATA_DIR
+      METADATA_DIR,
+      config.imagesDir
     );
 
     const metadataResultsPath = path.join(OUTPUT_DIR, "metadata-results.json");

@@ -83,7 +83,7 @@ export function mergeMetadataToRecords(
     const category = camelToSnake(primary.category) as Category;
 
     records.push({
-      tokenId: BigInt("0x" + primary.nameHash),
+      tokenId: BigInt(primary.nameHash),
       name,
       description,
       category,

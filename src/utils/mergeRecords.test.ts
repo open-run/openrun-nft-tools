@@ -53,7 +53,7 @@ describe("mergeMetadataToRecords", () => {
       filePath?: string;
     } = {}
   ): GroupMetadataResult {
-    const hash = opts.nameHash ?? "abc123";
+    const hash = opts.nameHash ?? "123456";
     return {
       name,
       nameHash: hash,
@@ -66,14 +66,14 @@ describe("mergeMetadataToRecords", () => {
   }
 
   it("should merge avatar and thumbnail entries with the same name into one record", () => {
-    const avatarPath = writeMetadataJson(tmpDir, "abc123", {
+    const avatarPath = writeMetadataJson(tmpDir, "123456", {
       description: "bodyAcc 파츠입니다.",
       attributes: [
         { trait_type: "category", value: "bodyAcc" },
         { trait_type: "rarity", value: "common" },
       ],
     });
-    const thumbnailPath = writeMetadataJson(tmpDir, "abc123-thumb", {
+    const thumbnailPath = writeMetadataJson(tmpDir, "123456789", {
       description: "bodyAcc 파츠입니다.",
       attributes: [
         { trait_type: "category", value: "bodyAcc" },
@@ -83,12 +83,12 @@ describe("mergeMetadataToRecords", () => {
 
     const entries: GroupMetadataResult[] = [
       makeEntry("shoes1", "avatar", {
-        nameHash: "abc123",
+        nameHash: "123456",
         imageCID: "QmAvatar1",
         filePath: avatarPath,
       }),
       makeEntry("shoes1", "thumbnail", {
-        nameHash: "abc123",
+        nameHash: "123456",
         imageCID: "QmThumb1",
         filePath: thumbnailPath,
       }),
@@ -98,7 +98,7 @@ describe("mergeMetadataToRecords", () => {
 
     expect(records).toHaveLength(1);
     expect(records[0]).toEqual({
-      tokenId: BigInt("0xabc123"),
+      tokenId: BigInt("123456"),
       name: "shoes1",
       description: "bodyAcc 파츠입니다.",
       category: "body_acc",
@@ -109,14 +109,14 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should merge multiple pairs correctly", () => {
-    const path1 = writeMetadataJson(tmpDir, "aaa111", {
+    const path1 = writeMetadataJson(tmpDir, "111111", {
       attributes: [
         { trait_type: "category", value: "bodyAcc" },
         { trait_type: "rarity", value: "rare" },
       ],
     });
     const path2 = writeMetadataJson(tmpDir, "aaa111-thumb");
-    const path3 = writeMetadataJson(tmpDir, "bbb222", {
+    const path3 = writeMetadataJson(tmpDir, "222222", {
       attributes: [
         { trait_type: "category", value: "headAcc" },
         { trait_type: "rarity", value: "epic" },
@@ -125,10 +125,10 @@ describe("mergeMetadataToRecords", () => {
     const path4 = writeMetadataJson(tmpDir, "bbb222-thumb");
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("shoes1", "avatar", { nameHash: "aaa111", imageCID: "QmAv1", category: "bodyAcc", filePath: path1 }),
-      makeEntry("shoes1", "thumbnail", { nameHash: "aaa111", imageCID: "QmTh1", category: "bodyAcc", filePath: path2 }),
-      makeEntry("hat1", "avatar", { nameHash: "bbb222", imageCID: "QmAv2", category: "headAcc", filePath: path3 }),
-      makeEntry("hat1", "thumbnail", { nameHash: "bbb222", imageCID: "QmTh2", category: "headAcc", filePath: path4 }),
+      makeEntry("shoes1", "avatar", { nameHash: "111111", imageCID: "QmAv1", category: "bodyAcc", filePath: path1 }),
+      makeEntry("shoes1", "thumbnail", { nameHash: "111111", imageCID: "QmTh1", category: "bodyAcc", filePath: path2 }),
+      makeEntry("hat1", "avatar", { nameHash: "222222", imageCID: "QmAv2", category: "headAcc", filePath: path3 }),
+      makeEntry("hat1", "thumbnail", { nameHash: "222222", imageCID: "QmTh2", category: "headAcc", filePath: path4 }),
     ];
 
     const records = mergeMetadataToRecords(entries);
@@ -151,10 +151,10 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should handle orphan with only avatar (no thumbnail) — thumbnailCid is null", () => {
-    const avatarPath = writeMetadataJson(tmpDir, "aaa001");
+    const avatarPath = writeMetadataJson(tmpDir, "100001");
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("lonely", "avatar", { nameHash: "aaa001", imageCID: "QmOnlyAvatar", filePath: avatarPath }),
+      makeEntry("lonely", "avatar", { nameHash: "100001", imageCID: "QmOnlyAvatar", filePath: avatarPath }),
     ];
 
     const records = mergeMetadataToRecords(entries);
@@ -169,10 +169,10 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should handle orphan with only thumbnail (no avatar) — avatarCid is null", () => {
-    const thumbPath = writeMetadataJson(tmpDir, "aaa002");
+    const thumbPath = writeMetadataJson(tmpDir, "100002");
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("solo", "thumbnail", { nameHash: "aaa002", imageCID: "QmOnlyThumb", filePath: thumbPath }),
+      makeEntry("solo", "thumbnail", { nameHash: "100002", imageCID: "QmOnlyThumb", filePath: thumbPath }),
     ];
 
     const records = mergeMetadataToRecords(entries);
@@ -187,7 +187,7 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should convert camelCase category to snake_case", () => {
-    const fp = writeMetadataJson(tmpDir, "ccc111", {
+    const fp = writeMetadataJson(tmpDir, "300111", {
       attributes: [
         { trait_type: "category", value: "earAcc" },
         { trait_type: "rarity", value: "common" },
@@ -195,7 +195,7 @@ describe("mergeMetadataToRecords", () => {
     });
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("earring1", "avatar", { nameHash: "ccc111", category: "earAcc", filePath: fp }),
+      makeEntry("earring1", "avatar", { nameHash: "300111", category: "earAcc", filePath: fp }),
     ];
 
     const records = mergeMetadataToRecords(entries);
@@ -203,7 +203,7 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should keep simple category names unchanged", () => {
-    const fp = writeMetadataJson(tmpDir, "ddd111", {
+    const fp = writeMetadataJson(tmpDir, "400111", {
       attributes: [
         { trait_type: "category", value: "shoes" },
         { trait_type: "rarity", value: "common" },
@@ -211,7 +211,7 @@ describe("mergeMetadataToRecords", () => {
     });
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("boot1", "avatar", { nameHash: "ddd111", category: "shoes", filePath: fp }),
+      makeEntry("boot1", "avatar", { nameHash: "400111", category: "shoes", filePath: fp }),
     ];
 
     const records = mergeMetadataToRecords(entries);
@@ -219,7 +219,7 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should read rarity from metadata JSON file", () => {
-    const fp = writeMetadataJson(tmpDir, "eee111", {
+    const fp = writeMetadataJson(tmpDir, "500111", {
       attributes: [
         { trait_type: "category", value: "face" },
         { trait_type: "rarity", value: "epic" },
@@ -227,7 +227,7 @@ describe("mergeMetadataToRecords", () => {
     });
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("face1", "avatar", { nameHash: "eee111", category: "face", filePath: fp }),
+      makeEntry("face1", "avatar", { nameHash: "500111", category: "face", filePath: fp }),
     ];
 
     const records = mergeMetadataToRecords(entries);
@@ -237,7 +237,7 @@ describe("mergeMetadataToRecords", () => {
   it("should default rarity to 'common' when metadata file is missing", () => {
     const entries: GroupMetadataResult[] = [
       makeEntry("gone", "avatar", {
-        nameHash: "fff111",
+        nameHash: "600111",
         filePath: "/nonexistent/fff111.json",
       }),
     ];
@@ -248,12 +248,12 @@ describe("mergeMetadataToRecords", () => {
   });
 
   it("should read description from metadata JSON file", () => {
-    const fp = writeMetadataJson(tmpDir, "aab111", {
+    const fp = writeMetadataJson(tmpDir, "700111", {
       description: "Custom description",
     });
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("custom", "avatar", { nameHash: "aab111", filePath: fp }),
+      makeEntry("custom", "avatar", { nameHash: "700111", filePath: fp }),
     ];
 
     const records = mergeMetadataToRecords(entries);

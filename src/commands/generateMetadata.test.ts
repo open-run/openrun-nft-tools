@@ -9,6 +9,12 @@ vi.mock("../services/metadataService", () => ({
   generateMetadataFromGrouped: vi.fn(),
 }));
 
+vi.mock("../config", () => ({
+  config: {
+    imagesDir: "./images",
+  },
+}));
+
 describe("generate-metadata command", () => {
   let tmpDir: string;
   const originalCwd = process.cwd();
@@ -128,7 +134,8 @@ describe("generate-metadata command", () => {
 
     expect(mockGenerateMetadataFromGrouped).toHaveBeenCalledWith(
       groupedResults,
-      "./output/metadata"
+      "./output/metadata",
+      "./images"
     );
   });
 

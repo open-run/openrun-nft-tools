@@ -35,6 +35,7 @@ export interface GroupUploadItem {
   cid: string;
   ipfsUrl: string;
   fileId: string;
+  children?: string[]; // image filenames inside folder-type items
 }
 
 export interface GroupUploadResult {

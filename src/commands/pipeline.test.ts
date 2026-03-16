@@ -61,16 +61,19 @@ const groupedUploadResults: GroupedUploadResults = {
   totalGroups: 1,
 };
 
+const SHOES1_HASH = "4367121528646028551906456086985846910962781242744263025553157907032564935832";
+const HAT1_HASH = "9461609608172118665651777138702215280681454915517173378429749245000416151811";
+
 const metadataResults: GroupMetadataResult[] = [
-  { name: "shoes1", nameHash: "abc123", fileName: "abc123.json", filePath: "/tmp/abc123.json", imageCID: "QmImg1", category: "bodyAcc", parentFolder: "avatar" },
-  { name: "shoes1", nameHash: "abc123", fileName: "abc123.json", filePath: "/tmp/abc123.json", imageCID: "QmThumb1", category: "bodyAcc", parentFolder: "thumbnail" },
-  { name: "hat1", nameHash: "def456", fileName: "def456.json", filePath: "/tmp/def456.json", imageCID: "QmImg2", category: "bodyAcc", parentFolder: "avatar" },
-  { name: "hat1", nameHash: "def456", fileName: "def456.json", filePath: "/tmp/def456.json", imageCID: "QmThumb2", category: "bodyAcc", parentFolder: "thumbnail" },
+  { name: "shoes1", nameHash: SHOES1_HASH, fileName: `${SHOES1_HASH}.json`, filePath: `/tmp/${SHOES1_HASH}.json`, imageCID: "QmImg1", category: "bodyAcc", parentFolder: "avatar" },
+  { name: "shoes1", nameHash: SHOES1_HASH, fileName: `${SHOES1_HASH}.json`, filePath: `/tmp/${SHOES1_HASH}.json`, imageCID: "QmThumb1", category: "bodyAcc", parentFolder: "thumbnail" },
+  { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageCID: "QmImg2", category: "bodyAcc", parentFolder: "avatar" },
+  { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageCID: "QmThumb2", category: "bodyAcc", parentFolder: "thumbnail" },
 ];
 
 const mergedRecords: NFTRecord[] = [
-  { tokenId: BigInt("0xabc123"), name: "shoes1", description: "bodyAcc 파츠입니다.", category: "body_acc", rarity: "common", thumbnailCid: "QmThumb1", avatarCid: "QmImg1" },
-  { tokenId: BigInt("0xdef456"), name: "hat1", description: "bodyAcc 파츠입니다.", category: "body_acc", rarity: "common", thumbnailCid: "QmThumb2", avatarCid: "QmImg2" },
+  { tokenId: BigInt(SHOES1_HASH), name: "shoes1", description: "bodyAcc 파츠입니다.", category: "body_acc", rarity: "common", thumbnailCid: "QmThumb1", avatarCid: "QmImg1" },
+  { tokenId: BigInt(HAT1_HASH), name: "hat1", description: "bodyAcc 파츠입니다.", category: "body_acc", rarity: "common", thumbnailCid: "QmThumb2", avatarCid: "QmImg2" },
 ];
 
 describe("pipeline command", () => {
@@ -143,13 +146,14 @@ describe("pipeline command", () => {
     expect(s.mockUploadImagesGrouped).toHaveBeenCalledWith("./test-images");
     expect(s.mockGenerateMetadataFromGrouped).toHaveBeenCalledWith(
       groupedUploadResults,
-      "./output/metadata"
+      "./output/metadata",
+      "./test-images"
     );
     expect(s.mockUploadMetadataFolder).toHaveBeenCalledWith("./output/metadata");
     expect(s.mockSetBaseURI).toHaveBeenCalledWith("ipfs://QmMetaCID/");
     expect(s.mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
-      [BigInt("0xabc123"), BigInt("0xabc123"), BigInt("0xdef456"), BigInt("0xdef456")],
+      [BigInt(SHOES1_HASH), BigInt(SHOES1_HASH), BigInt(HAT1_HASH), BigInt(HAT1_HASH)],
       [1, 1, 1, 1]
     );
     expect(s.mockMergeMetadataToRecords).toHaveBeenCalledWith(metadataResults);

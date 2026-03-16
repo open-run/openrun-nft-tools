@@ -39,7 +39,7 @@ export const mintTokensCommand = new Command("mint-tokens")
       const metadataResults: GroupMetadataResult[] = JSON.parse(
         fs.readFileSync(metadataResultsPath, "utf-8")
       );
-      tokenIds = metadataResults.map((m) => BigInt("0x" + m.nameHash));
+      tokenIds = metadataResults.map((m) => BigInt(m.nameHash));
     }
 
     const amounts = tokenIds.map(() => amount);

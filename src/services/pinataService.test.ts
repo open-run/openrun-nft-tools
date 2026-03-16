@@ -319,6 +319,7 @@ describe("pinataService", () => {
           cid: "QmFace1Hash",
           ipfsUrl: "ipfs://QmFace1Hash",
           fileId: "dir-1",
+          children: ["eyes.png", "mouth.png"],
         },
         {
           name: "face2",
@@ -326,6 +327,7 @@ describe("pinataService", () => {
           cid: "QmFace2Hash",
           ipfsUrl: "ipfs://QmFace2Hash",
           fileId: "dir-2",
+          children: ["eyes.png"],
         },
       ]);
     });
@@ -363,6 +365,7 @@ describe("pinataService", () => {
         cid: "QmVar1Hash",
         ipfsUrl: "ipfs://QmVar1Hash",
         fileId: "dir-v1",
+        children: ["alt.png"],
       });
     });
 

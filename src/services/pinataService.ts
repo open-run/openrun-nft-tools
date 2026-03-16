@@ -169,6 +169,9 @@ export async function uploadImagesGrouped(
 
       // Upload nested sub-subfolders as IPFS directory objects
       for (const subDir of subDirs) {
+        const subDirPath = path.join(categoryPath, subDir);
+        const subFiles = fs.readdirSync(subDirPath).filter(isImageFile).sort();
+
         if (existingNames.has(subDir)) {
           console.log(`  [SKIP] ${subDir}/: already uploaded`);
           const ef = existingFiles.find((f) => f.name === subDir)!;
@@ -178,12 +181,10 @@ export async function uploadImagesGrouped(
             cid: ef.cid,
             ipfsUrl: `ipfs://${ef.cid}`,
             fileId: ef.id,
+            children: subFiles,
           });
           continue;
         }
-
-        const subDirPath = path.join(categoryPath, subDir);
-        const subFiles = fs.readdirSync(subDirPath).filter(isImageFile).sort();
 
         if (subFiles.length === 0) {
           console.warn(`  [SKIP] ${subDir}/: no image files`);
@@ -209,6 +210,7 @@ export async function uploadImagesGrouped(
           cid: upload.cid,
           ipfsUrl: `ipfs://${upload.cid}`,
           fileId: upload.id,
+          children: subFiles,
         });
       }
 

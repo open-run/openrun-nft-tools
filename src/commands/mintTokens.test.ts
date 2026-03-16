@@ -64,9 +64,9 @@ describe("mint-tokens command", () => {
     return [
       {
         name: "shoes1",
-        nameHash: "abc123",
-        fileName: "abc123.json",
-        filePath: "/tmp/abc123.json",
+        nameHash: "123456",
+        fileName: "123456.json",
+        filePath: "/tmp/123456.json",
         imageCID: "QmImg1",
         category: "bodyAcc",
         parentFolder: "avatar",
@@ -78,18 +78,18 @@ describe("mint-tokens command", () => {
     return [
       {
         name: "shoes1",
-        nameHash: "abc123",
-        fileName: "abc123.json",
-        filePath: "/tmp/abc123.json",
+        nameHash: "123456",
+        fileName: "123456.json",
+        filePath: "/tmp/123456.json",
         imageCID: "QmImg1",
         category: "bodyAcc",
         parentFolder: "avatar",
       },
       {
         name: "hat1",
-        nameHash: "def456",
-        fileName: "def456.json",
-        filePath: "/tmp/def456.json",
+        nameHash: "789012",
+        fileName: "789012.json",
+        filePath: "/tmp/789012.json",
         imageCID: "QmImg2",
         category: "headAcc",
         parentFolder: "avatar",
@@ -106,7 +106,7 @@ describe("mint-tokens command", () => {
 
     expect(mockMintToken).toHaveBeenCalledWith(
       "0xRecipient",
-      BigInt("0xabc123"),
+      BigInt("123456"),
       1
     );
     expect(mockMintBatchTokens).not.toHaveBeenCalled();
@@ -121,7 +121,7 @@ describe("mint-tokens command", () => {
 
     expect(mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
-      [BigInt("0xabc123"), BigInt("0xdef456")],
+      [BigInt("123456"), BigInt("789012")],
       [1, 1]
     );
     expect(mockMintToken).not.toHaveBeenCalled();
@@ -155,7 +155,7 @@ describe("mint-tokens command", () => {
 
     expect(mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
-      [BigInt("0xabc123"), BigInt("0xdef456")],
+      [BigInt("123456"), BigInt("789012")],
       [5, 5]
     );
   });
@@ -185,7 +185,7 @@ describe("mint-tokens command", () => {
       mintedTo: "0xRecipient",
       tokenCount: 2,
       amount: 1,
-      tokenIds: ["0xabc123", "0xdef456"],
+      tokenIds: ["0x1e240", "0xc0a14"],
     });
   });
 
