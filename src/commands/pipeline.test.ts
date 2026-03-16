@@ -119,7 +119,7 @@ describe("pipeline command", () => {
 
     mocks.mockUploadImagesGrouped.mockResolvedValue(groupedUploadResults);
     mocks.mockGenerateMetadataFromGrouped.mockReturnValue(metadataResults);
-    mocks.mockUploadMetadataFolder.mockResolvedValue("QmMetaCID/metadata");
+    mocks.mockUploadMetadataFolder.mockResolvedValue("QmMetaCID");
     mocks.mockSetBaseURI.mockResolvedValue("0xBaseUriTx");
     mocks.mockEnsureTable.mockResolvedValue();
     mocks.mockInsertBatchNFTs.mockResolvedValue(2);
@@ -146,7 +146,7 @@ describe("pipeline command", () => {
       "./output/metadata"
     );
     expect(s.mockUploadMetadataFolder).toHaveBeenCalledWith("./output/metadata");
-    expect(s.mockSetBaseURI).toHaveBeenCalledWith("ipfs://QmMetaCID/metadata/");
+    expect(s.mockSetBaseURI).toHaveBeenCalledWith("ipfs://QmMetaCID/");
     expect(s.mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
       [BigInt("0xabc123"), BigInt("0xabc123"), BigInt("0xdef456"), BigInt("0xdef456")],

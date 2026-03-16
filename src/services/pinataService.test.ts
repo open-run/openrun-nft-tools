@@ -10,32 +10,43 @@ const TINY_PNG = Buffer.from(
   "base64"
 );
 
-// --- Hoisted mocks (available before vi.mock factories run) ---
+// --- Hoisted mocks ---
 
 const {
-  mockGroup,
-  mockFileUpload,
-  mockGroupCreate,
-  mockGroupAddFiles,
-  mockCid,
-  mockFilesList,
-  mockFetch,
-} = vi.hoisted(() => ({
-  mockGroup: vi.fn(),
-  mockFileUpload: vi.fn(),
-  mockGroupCreate: vi.fn(),
-  mockGroupAddFiles: vi.fn(),
-  mockCid: vi.fn(),
-  mockFilesList: vi.fn(),
-  mockFetch: vi.fn(),
-}));
+  mockPublicFile,
+  mockPublicFileArray,
+  mockPublicGroupCreate,
+  mockPublicGroupList,
+  mockPublicFilesList,
+} = vi.hoisted(() => {
+  return {
+    mockPublicFile: vi.fn(),
+    mockPublicFileArray: vi.fn(),
+    mockPublicGroupCreate: vi.fn(),
+    mockPublicGroupList: vi.fn(),
+    mockPublicFilesList: vi.fn(),
+  };
+});
 
-// Use a class so `new PinataSDK()` works even after mockReset clears vi.fn implementations
 vi.mock("pinata", () => ({
   PinataSDK: class {
-    upload = { file: mockFileUpload };
-    groups = { create: mockGroupCreate, addFiles: mockGroupAddFiles };
-    files = { list: mockFilesList };
+    upload = {
+      public: {
+        file: mockPublicFile,
+        fileArray: mockPublicFileArray,
+      },
+    };
+    groups = {
+      public: {
+        create: mockPublicGroupCreate,
+        list: mockPublicGroupList,
+      },
+    };
+    files = {
+      public: {
+        list: mockPublicFilesList,
+      },
+    };
   },
 }));
 
@@ -46,9 +57,7 @@ vi.mock("../config", () => ({
   },
 }));
 
-vi.stubGlobal("fetch", mockFetch);
-
-// Static imports — resolved against the mocked modules above
+// Static imports
 import {
   uploadMetadataFolder,
   uploadImagesGrouped,
@@ -84,11 +93,42 @@ function createDirStructure(
   }
 }
 
-function setupFetchResponse(ipfsHash: string) {
-  mockFetch.mockResolvedValueOnce({
-    ok: true,
-    json: async () => ({ IpfsHash: ipfsHash }),
-  });
+/** Set up a mock upload chain that resolves to { id, cid } */
+function setupUploadChain(
+  mockFn: ReturnType<typeof vi.fn>,
+  id: string,
+  cid: string
+) {
+  const result = { id, cid };
+  const chain: any = {
+    group: vi.fn().mockReturnThis(),
+    name: vi.fn().mockReturnThis(),
+    then: (fn: any) => Promise.resolve(result).then(fn),
+  };
+  chain.group.mockReturnValue(chain);
+  chain.name.mockReturnValue(chain);
+  mockFn.mockReturnValueOnce(chain);
+  return chain;
+}
+
+/** Set up groups.public.list() → .name() chain returning no matches */
+function setupGroupListEmpty() {
+  const chain: any = {
+    name: vi.fn(),
+    then: (fn: any) => Promise.resolve({ groups: [] }).then(fn),
+  };
+  chain.name.mockReturnValue(chain);
+  mockPublicGroupList.mockReturnValue(chain);
+}
+
+/** Set up files.public.list() → .group() chain returning no files */
+function setupFilesListEmpty() {
+  const chain: any = {
+    group: vi.fn(),
+    then: (fn: any) => Promise.resolve({ files: [] }).then(fn),
+  };
+  chain.group.mockReturnValue(chain);
+  mockPublicFilesList.mockReturnValue(chain);
 }
 
 // --- Tests ---
@@ -101,47 +141,43 @@ describe("pinataService", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    // Re-configure mock defaults after automatic mockReset
-    mockFileUpload.mockReturnValue({ group: mockGroup });
-    mockGroup.mockResolvedValue({
-      id: "file-id-1",
-      cid: "QmFile1",
-      name: "test.png",
-    });
-    mockGroupCreate.mockResolvedValue({ id: "grp-id-1", name: "test_group" });
-    mockGroupAddFiles.mockResolvedValue([{ id: "file-id", status: "ok" }]);
-    mockFilesList.mockReturnValue({ cid: mockCid });
-    mockCid.mockResolvedValue({ files: [{ id: "looked-up-id" }] });
+    // Default: no existing groups or files (fresh upload)
+    setupGroupListEmpty();
+    setupFilesListEmpty();
   });
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     vi.restoreAllMocks();
+    mockPublicFile.mockReset();
+    mockPublicFileArray.mockReset();
+    mockPublicGroupCreate.mockReset();
+    mockPublicGroupList.mockReset();
+    mockPublicFilesList.mockReset();
   });
 
   // =========================================================================
   // uploadMetadataFolder
   // =========================================================================
   describe("uploadMetadataFolder", () => {
-    it("should upload JSON files via REST API and return CID with /metadata suffix", async () => {
+    it("should upload JSON files via SDK fileArray and return CID", async () => {
       const dir = path.join(tmpDir, "meta");
       fs.mkdirSync(dir);
       fs.writeFileSync(path.join(dir, "1.json"), '{"name":"token1"}');
       fs.writeFileSync(path.join(dir, "2.json"), '{"name":"token2"}');
       fs.writeFileSync(path.join(dir, "notes.txt"), "skip");
 
-      setupFetchResponse("QmMetaHash");
+      setupUploadChain(mockPublicFileArray, "meta-id", "QmMetaHash");
 
       const result = await uploadMetadataFolder(dir);
 
-      expect(result).toBe("QmMetaHash/metadata");
+      expect(result).toBe("QmMetaHash");
+      expect(mockPublicFileArray).toHaveBeenCalledTimes(1);
 
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      const [url, opts] = mockFetch.mock.calls[0];
-      expect(url).toBe("https://api.pinata.cloud/pinning/pinFileToIPFS");
-      expect(opts.method).toBe("POST");
-      expect(opts.headers.Authorization).toBe("Bearer test-jwt-token");
-      expect(opts.body).toBeInstanceOf(FormData);
+      // Verify only JSON files were included
+      const files = mockPublicFileArray.mock.calls[0][0] as File[];
+      expect(files).toHaveLength(2);
+      expect(files.map((f) => f.name).sort()).toEqual(["1.json", "2.json"]);
     });
 
     it("should throw when no JSON files are found", async () => {
@@ -151,22 +187,6 @@ describe("pinataService", () => {
 
       await expect(uploadMetadataFolder(dir)).rejects.toThrow(
         "No JSON files found"
-      );
-    });
-
-    it("should throw on HTTP error response", async () => {
-      const dir = path.join(tmpDir, "meta-err");
-      fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, "1.json"), "{}");
-
-      mockFetch.mockResolvedValueOnce({
-        ok: false,
-        status: 500,
-        text: async () => "Internal Server Error",
-      });
-
-      await expect(uploadMetadataFolder(dir)).rejects.toThrow(
-        "Pinata folder upload failed: 500"
       );
     });
   });
@@ -193,15 +213,11 @@ describe("pinataService", () => {
         },
       });
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-body",
         name: "avatar_bodyAcc",
       });
-      mockGroup.mockResolvedValue({
-        id: "f-1",
-        cid: "QmFlag",
-        name: "flag.png",
-      });
+      setupUploadChain(mockPublicFile, "f-1", "QmFlag");
 
       const results = await uploadImagesGrouped(tmpDir);
 
@@ -223,17 +239,12 @@ describe("pinataService", () => {
         },
       });
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-body",
         name: "avatar_bodyAcc",
       });
-      mockGroup
-        .mockResolvedValueOnce({ id: "f-1", cid: "QmFlag", name: "flag.png" })
-        .mockResolvedValueOnce({
-          id: "f-2",
-          cid: "QmShield",
-          name: "shield.png",
-        });
+      setupUploadChain(mockPublicFile, "f-1", "QmFlag");
+      setupUploadChain(mockPublicFile, "f-2", "QmShield");
 
       const results = await uploadImagesGrouped(tmpDir);
 
@@ -246,9 +257,10 @@ describe("pinataService", () => {
       expect(group.parentFolder).toBe("avatar");
       expect(group.category).toBe("bodyAcc");
 
-      expect(mockGroupCreate).toHaveBeenCalledWith({ name: "avatar_bodyAcc" });
-      expect(mockFileUpload).toHaveBeenCalledTimes(2);
-      expect(mockGroup).toHaveBeenCalledTimes(2);
+      expect(mockPublicGroupCreate).toHaveBeenCalledWith({
+        name: "avatar_bodyAcc",
+      });
+      expect(mockPublicFile).toHaveBeenCalledTimes(2);
 
       expect(group.items).toEqual([
         {
@@ -278,17 +290,12 @@ describe("pinataService", () => {
         },
       });
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-face",
         name: "avatar_face",
       });
-
-      setupFetchResponse("QmFace1Hash");
-      setupFetchResponse("QmFace2Hash");
-
-      mockCid
-        .mockResolvedValueOnce({ files: [{ id: "lid-1" }] })
-        .mockResolvedValueOnce({ files: [{ id: "lid-2" }] });
+      setupUploadChain(mockPublicFileArray, "dir-1", "QmFace1Hash");
+      setupUploadChain(mockPublicFileArray, "dir-2", "QmFace2Hash");
 
       const results = await uploadImagesGrouped(tmpDir);
 
@@ -296,45 +303,29 @@ describe("pinataService", () => {
       expect(results.totalItems).toBe(2);
       expect(results.groups[0].groupName).toBe("avatar_face");
 
-      // Verify REST API folder uploads
-      expect(mockFetch).toHaveBeenCalledTimes(2);
-      for (const call of mockFetch.mock.calls) {
-        expect(call[0]).toBe(
-          "https://api.pinata.cloud/pinning/pinFileToIPFS"
-        );
-        expect(call[1].headers.Authorization).toBe("Bearer test-jwt-token");
-      }
-
-      // Verify file ID lookups strip folder path from CID
-      expect(mockFilesList).toHaveBeenCalledTimes(2);
-      expect(mockCid).toHaveBeenCalledWith("QmFace1Hash");
-      expect(mockCid).toHaveBeenCalledWith("QmFace2Hash");
-
-      // Verify group association
-      expect(mockGroupAddFiles).toHaveBeenCalledTimes(2);
-      expect(mockGroupAddFiles).toHaveBeenCalledWith({
-        groupId: "grp-face",
-        files: ["lid-1"],
-      });
-      expect(mockGroupAddFiles).toHaveBeenCalledWith({
-        groupId: "grp-face",
-        files: ["lid-2"],
-      });
+      // Verify fileArray was called with image files
+      expect(mockPublicFileArray).toHaveBeenCalledTimes(2);
+      const face1Files = mockPublicFileArray.mock.calls[0][0] as File[];
+      expect(face1Files).toHaveLength(2);
+      expect(face1Files.map((f) => f.name).sort()).toEqual([
+        "eyes.png",
+        "mouth.png",
+      ]);
 
       expect(results.groups[0].items).toEqual([
         {
           name: "face1",
           type: "folder",
-          cid: "QmFace1Hash/face1",
-          ipfsUrl: "ipfs://QmFace1Hash/face1",
-          fileId: "lid-1",
+          cid: "QmFace1Hash",
+          ipfsUrl: "ipfs://QmFace1Hash",
+          fileId: "dir-1",
         },
         {
           name: "face2",
           type: "folder",
-          cid: "QmFace2Hash/face2",
-          ipfsUrl: "ipfs://QmFace2Hash/face2",
-          fileId: "lid-2",
+          cid: "QmFace2Hash",
+          ipfsUrl: "ipfs://QmFace2Hash",
+          fileId: "dir-2",
         },
       ]);
     });
@@ -347,17 +338,12 @@ describe("pinataService", () => {
       fs.mkdirSync(subPath);
       fs.writeFileSync(path.join(subPath, "alt.png"), TINY_PNG);
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-mix",
         name: "avatar_mixed",
       });
-      mockGroup.mockResolvedValueOnce({
-        id: "f-logo",
-        cid: "QmLogo",
-        name: "logo.png",
-      });
-      setupFetchResponse("QmVar1Hash");
-      mockCid.mockResolvedValueOnce({ files: [{ id: "lid-v1" }] });
+      setupUploadChain(mockPublicFile, "f-logo", "QmLogo");
+      setupUploadChain(mockPublicFileArray, "dir-v1", "QmVar1Hash");
 
       const results = await uploadImagesGrouped(tmpDir);
 
@@ -374,9 +360,9 @@ describe("pinataService", () => {
       expect(group.items[1]).toEqual({
         name: "variant1",
         type: "folder",
-        cid: "QmVar1Hash/variant1",
-        ipfsUrl: "ipfs://QmVar1Hash/variant1",
-        fileId: "lid-v1",
+        cid: "QmVar1Hash",
+        ipfsUrl: "ipfs://QmVar1Hash",
+        fileId: "dir-v1",
       });
     });
 
@@ -386,16 +372,11 @@ describe("pinataService", () => {
         thumbnail: { skin: ["default.png"] },
       });
 
-      mockGroupCreate
+      mockPublicGroupCreate
         .mockResolvedValueOnce({ id: "grp-1", name: "avatar_bodyAcc" })
         .mockResolvedValueOnce({ id: "grp-2", name: "thumbnail_skin" });
-      mockGroup
-        .mockResolvedValueOnce({ id: "f-1", cid: "QmFlag", name: "flag.png" })
-        .mockResolvedValueOnce({
-          id: "f-2",
-          cid: "QmDefault",
-          name: "default.png",
-        });
+      setupUploadChain(mockPublicFile, "f-1", "QmFlag");
+      setupUploadChain(mockPublicFile, "f-2", "QmDefault");
 
       const results = await uploadImagesGrouped(tmpDir);
 
@@ -407,19 +388,25 @@ describe("pinataService", () => {
       expect(results.groups[1].parentFolder).toBe("thumbnail");
     });
 
-    it("should throw when nested subfolder has no image files", async () => {
+    it("should skip nested subfolder with no image files", async () => {
       const subPath = path.join(tmpDir, "avatar", "face", "empty_face");
       fs.mkdirSync(subPath, { recursive: true });
       fs.writeFileSync(path.join(subPath, "readme.txt"), "no images");
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-face",
         name: "avatar_face",
       });
 
-      await expect(uploadImagesGrouped(tmpDir)).rejects.toThrow(
-        "No image files found in folder"
-      );
+      const results = await uploadImagesGrouped(tmpDir);
+
+      expect(results.totalItems).toBe(0);
+      const warns = (
+        console.warn as ReturnType<typeof vi.fn>
+      ).mock.calls.map((c) => c.join(" "));
+      expect(
+        warns.some((w) => w.includes("[SKIP]") && w.includes("empty_face"))
+      ).toBe(true);
     });
 
     it("should return correct result shape", async () => {
@@ -427,15 +414,11 @@ describe("pinataService", () => {
         avatar: { bodyAcc: ["item.png"] },
       });
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-1",
         name: "avatar_bodyAcc",
       });
-      mockGroup.mockResolvedValueOnce({
-        id: "f-1",
-        cid: "QmItem",
-        name: "item.png",
-      });
+      setupUploadChain(mockPublicFile, "f-1", "QmItem");
 
       const results = await uploadImagesGrouped(tmpDir);
 
@@ -467,22 +450,18 @@ describe("pinataService", () => {
         fs.writeFileSync(path.join(catPath, `img.${ext}`), TINY_PNG);
       }
 
-      mockGroupCreate.mockResolvedValue({
+      mockPublicGroupCreate.mockResolvedValue({
         id: "grp-ext",
         name: "parent_allexts",
       });
       for (let i = 0; i < exts.length; i++) {
-        mockGroup.mockResolvedValueOnce({
-          id: `f-${i}`,
-          cid: `QmExt${i}`,
-          name: `img.${exts[i]}`,
-        });
+        setupUploadChain(mockPublicFile, `f-${i}`, `QmExt${i}`);
       }
 
       const results = await uploadImagesGrouped(tmpDir);
 
       expect(results.totalItems).toBe(exts.length);
-      expect(mockFileUpload).toHaveBeenCalledTimes(exts.length);
+      expect(mockPublicFile).toHaveBeenCalledTimes(exts.length);
     });
   });
 });
