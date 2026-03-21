@@ -22,26 +22,28 @@ function getPool(): mysql.Pool {
 }
 
 export async function ensureTable(): Promise<void> {
+  const pool = getPool();
+  await pool.execute("DROP TABLE IF EXISTS tb_nfts");
   const sql = `
-    CREATE TABLE IF NOT EXISTS TB_NFTS (
-      token_id DECIMAL(78,0) NOT NULL PRIMARY KEY,
+    CREATE TABLE tb_nfts (
+      token_id VARCHAR(78) NOT NULL PRIMARY KEY,
       name VARCHAR(32) NOT NULL,
       description VARCHAR(128) NULL,
       category ENUM('body_acc','head_acc','ear_acc','top','shoes','face','skin','pants','hair') NOT NULL,
       rarity ENUM('common','rare','epic') NOT NULL,
-      thumbnail_cid VARCHAR(64) NULL,
-      avatar_cid VARCHAR(64) NULL
+      thumbnail_cid VARCHAR(255) NULL,
+      avatar_cid VARCHAR(255) NULL
     )
   `;
-  await getPool().execute(sql);
-  console.log("✓ TB_NFTS table ensured");
+  await pool.execute(sql);
+  console.log("✓ tb_nfts table ensured");
 }
 
 export async function insertBatchNFTs(records: NFTRecord[]): Promise<number> {
   if (records.length === 0) return 0;
 
   const sql = `
-    INSERT INTO TB_NFTS (token_id, name, description, category, rarity, thumbnail_cid, avatar_cid)
+    INSERT INTO tb_nfts (token_id, name, description, category, rarity, thumbnail_cid, avatar_cid)
     VALUES ?
     ON DUPLICATE KEY UPDATE
       name = VALUES(name),
@@ -52,7 +54,7 @@ export async function insertBatchNFTs(records: NFTRecord[]): Promise<number> {
       avatar_cid = VALUES(avatar_cid)
   `;
   const values = records.map((r) => [
-    r.tokenId,
+    r.tokenId.toString(),
     r.name,
     r.description,
     r.category,
@@ -64,21 +66,21 @@ export async function insertBatchNFTs(records: NFTRecord[]): Promise<number> {
   const conn = getPool();
   const [result] = await conn.query(sql, [values]);
   const inserted = (result as mysql.ResultSetHeader).affectedRows;
-  console.log(`✓ Inserted ${inserted} NFT records into TB_NFTS`);
+  console.log(`✓ Inserted ${inserted} NFT records into tb_nfts`);
   return inserted;
 }
 
 export async function getNFTByTokenId(
   tokenId: bigint
 ): Promise<NFTRecord | null> {
-  const sql = "SELECT * FROM TB_NFTS WHERE token_id = ?";
-  const [rows] = await getPool().execute(sql, [tokenId]);
+  const sql = "SELECT * FROM tb_nfts WHERE token_id = ?";
+  const [rows] = await getPool().execute(sql, [tokenId.toString()]);
   const records = rows as any[];
   if (records.length === 0) return null;
 
   const r = records[0];
   return {
-    tokenId: r.token_id,
+    tokenId: BigInt(r.token_id),
     name: r.name,
     description: r.description,
     category: r.category,

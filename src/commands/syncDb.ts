@@ -8,7 +8,7 @@ import { mergeMetadataToRecords } from "../utils/mergeRecords";
 const OUTPUT_DIR = "./output";
 
 export const syncDbCommand = new Command("sync-db")
-  .description("Sync NFT data to the TB_NFTS MySQL table")
+  .description("Sync NFT data to the tb_nfts MySQL table")
   .action(async () => {
     const metadataResultsPath = path.join(OUTPUT_DIR, "metadata-results.json");
 
@@ -24,7 +24,7 @@ export const syncDbCommand = new Command("sync-db")
     const records = mergeMetadataToRecords(metadataResults);
 
     console.log(`\nMerged ${metadataResults.length} entries into ${records.length} records.`);
-    console.log(`\nSyncing ${records.length} records to TB_NFTS...\n`);
+    console.log(`\nSyncing ${records.length} records to tb_nfts...\n`);
 
     try {
       await ensureTable();

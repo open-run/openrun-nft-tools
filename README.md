@@ -80,7 +80,7 @@ npm run sync-db
 ```
 
 - **Reads**: `./output/metadata-results.json`
-- **Produces**: Records in the `TB_NFTS` MySQL table (creates the table if it doesn't exist)
+- **Produces**: Records in the `tb_nfts` MySQL table (creates the table if it doesn't exist)
 - **Note**: Merges avatar and thumbnail entries by name into a single row with both CIDs. Orphans (avatar-only or thumbnail-only) are allowed with nullable CID columns.
 - **Verify**: Query the database to confirm records were inserted correctly.
 
@@ -122,7 +122,7 @@ src/
     pinataService.ts    - Pinata IPFS upload (images + metadata folder)
     metadataService.ts  - ERC-1155 metadata JSON generation
     contractService.ts  - OpenRun contract interaction (ethers.js)
-    dbService.ts        - MySQL TB_NFTS CRUD operations
+    dbService.ts        - MySQL tb_nfts CRUD operations
   utils/
     mergeRecords.ts     - Merge avatar/thumbnail metadata into NFTRecords
   commands/

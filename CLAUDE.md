@@ -7,7 +7,7 @@ CLI toolset for mass-uploading images to Pinata IPFS, generating ERC-1155 metada
 - **Language**: TypeScript (Node.js)
 - **Pinata**: SDK v1.5+ for individual uploads, REST API v1 for folder uploads
 - **Blockchain**: ethers.js v6 for OpenRun ERC-1155 contract interaction
-- **Database**: mysql2/promise for MySQL (TB_NFTS table)
+- **Database**: mysql2/promise for MySQL (tb_nfts table)
 - **CLI**: Commander.js
 - **Testing**: Vitest
 
@@ -28,7 +28,7 @@ npm run generate-metadata    # Generate ERC-1155 metadata JSONs
 npm run upload-metadata      # Upload metadata folder to Pinata IPFS
 npm run set-base-uri         # Set baseURI on the OpenRun contract
 npm run mint-tokens          # Mint tokens on the OpenRun contract
-npm run sync-db              # Sync NFT records to TB_NFTS MySQL table
+npm run sync-db              # Sync NFT records to tb_nfts MySQL table
 
 # Run full pipeline
 npm run pipeline -- --to <address> --dir ./images
@@ -49,7 +49,7 @@ src/
     pinataService.ts    - Pinata IPFS upload (images + metadata folder)
     metadataService.ts  - ERC-1155 metadata JSON generation
     contractService.ts  - OpenRun contract interaction (ethers.js)
-    dbService.ts        - MySQL TB_NFTS CRUD operations
+    dbService.ts        - MySQL tb_nfts CRUD operations
   utils/
     mergeRecords.ts     - Merge avatar/thumbnail metadata into NFTRecords
   commands/
@@ -68,8 +68,8 @@ src/
 - Pipeline state passed via JSON files in `./output/`
 - baseURI must have trailing slash (enforced by contractService)
 - Token IDs are SHA3-256 (keccak256) hashes of image filenames, stored as `bigint` / `DECIMAL(78,0)` in MySQL
-- Each NFT item has two images (avatar + thumbnail) merged into one TB_NFTS row via `mergeRecords`
-- TB_NFTS uses ENUM columns for `category` (snake_case: `body_acc`, `head_acc`, etc.) and `rarity` (`common`, `rare`, `epic`)
+- Each NFT item has two images (avatar + thumbnail) merged into one tb_nfts row via `mergeRecords`
+- tb_nfts uses ENUM columns for `category` (snake_case: `body_acc`, `head_acc`, etc.) and `rarity` (`common`, `rare`, `epic`)
 - Image files supported: .png, .jpg, .jpeg, .gif, .svg, .webp
 
 ## Environment Variables
