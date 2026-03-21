@@ -72,6 +72,14 @@ describe("metadataService", () => {
     // Check written JSON
     const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
     expect(json.image).toBe("ipfs://QmFlag");
+    expect(json.attributes).toContainEqual({
+      trait_type: "avatar",
+      value: "avatar",
+    });
+    expect(json.attributes).toContainEqual({
+      trait_type: "rarity",
+      value: "common",
+    });
   });
 
   it("should expand folder items into per-child-image metadata", () => {
@@ -108,6 +116,14 @@ describe("metadataService", () => {
     const eyesJson = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
     expect(eyesJson.image).toBe("ipfs://QmFace1Dir/eyes.png");
     expect(eyesJson.name).toBe("eyes");
+    expect(eyesJson.attributes).toContainEqual({
+      trait_type: "avatar",
+      value: "avatar",
+    });
+    expect(eyesJson.attributes).toContainEqual({
+      trait_type: "rarity",
+      value: "common",
+    });
 
     // Second child: mouth
     expect(results[1].name).toBe("mouth");
@@ -229,5 +245,86 @@ describe("metadataService", () => {
 
     const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
     expect(json.attributes).toContainEqual({ trait_type: "category", value: "shoes" });
+    expect(json.attributes).toContainEqual({
+      trait_type: "thumbnail",
+      value: "thumbnail",
+    });
+    expect(json.attributes).toContainEqual({
+      trait_type: "rarity",
+      value: "common",
+    });
+  });
+
+  it("resolves rarity from images/rarity.json for flat files", () => {
+    const imagesDir = path.join(tmpDir, "images");
+    fs.mkdirSync(imagesDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(imagesDir, "rarity.json"),
+      JSON.stringify({
+        rare: { avatar: ["shoes1"] },
+      })
+    );
+
+    const input: GroupedUploadResults = {
+      groups: [
+        {
+          groupName: "avatar_shoes",
+          groupId: "g1",
+          parentFolder: "avatar",
+          category: "shoes",
+          items: [
+            { name: "shoes1.png", type: "file", cid: "QmS1", ipfsUrl: "ipfs://QmS1", fileId: "f1" },
+          ],
+        },
+      ],
+      totalItems: 1,
+      totalGroups: 1,
+    };
+
+    const out = path.join(tmpDir, "meta");
+    const results = generateMetadataFromGrouped(input, out, imagesDir);
+
+    const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
+    expect(json.attributes).toContainEqual({ trait_type: "rarity", value: "rare" });
+  });
+
+  it("applies folder-level rarity to all children from rarity.json", () => {
+    const imagesDir = path.join(tmpDir, "images");
+    fs.mkdirSync(imagesDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(imagesDir, "rarity.json"),
+      JSON.stringify({
+        rare: { avatar: ["skin2"] },
+      })
+    );
+
+    const input: GroupedUploadResults = {
+      groups: [
+        {
+          groupName: "avatar_skin",
+          groupId: "g1",
+          parentFolder: "avatar",
+          category: "skin",
+          items: [
+            {
+              name: "skin2",
+              type: "folder",
+              cid: "QmSkin2",
+              ipfsUrl: "ipfs://QmSkin2",
+              fileId: "d1",
+              children: ["variantA.png"],
+            },
+          ],
+        },
+      ],
+      totalItems: 1,
+      totalGroups: 1,
+    };
+
+    const out = path.join(tmpDir, "meta");
+    const results = generateMetadataFromGrouped(input, out, imagesDir);
+
+    const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
+    expect(json.attributes).toContainEqual({ trait_type: "rarity", value: "rare" });
   });
 });
