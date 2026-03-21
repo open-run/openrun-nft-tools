@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { Command } from "commander";
+import { ethers } from "ethers";
 import type { GroupMetadataResult } from "../types";
 
 vi.mock("../services/contractService", () => ({
@@ -99,7 +100,10 @@ describe("mint-tokens command", () => {
 
   it("should mint single token from metadata-results.json when it has 1 entry", async () => {
     const { cmd, mockMintToken, mockMintBatchTokens } = await setup();
-    mockMintToken.mockResolvedValue("0xsingle");
+    mockMintToken.mockResolvedValue({
+      txHash: "0xsingle",
+      tokenIds: [BigInt("123456")],
+    });
     writeMetadataResults(singleEntry());
 
     await runCommand(cmd, "--to", "0xRecipient");
@@ -114,7 +118,10 @@ describe("mint-tokens command", () => {
 
   it("should batch mint from metadata-results.json when it has multiple entries", async () => {
     const { cmd, mockMintToken, mockMintBatchTokens } = await setup();
-    mockMintBatchTokens.mockResolvedValue("0xbatch");
+    mockMintBatchTokens.mockResolvedValue({
+      txHash: "0xbatch",
+      tokenIds: [BigInt("123456"), BigInt("789012")],
+    });
     writeMetadataResults(multipleEntries());
 
     await runCommand(cmd, "--to", "0xRecipient");
@@ -129,7 +136,10 @@ describe("mint-tokens command", () => {
 
   it("should accept --token-ids with hex values instead of reading metadata", async () => {
     const { cmd, mockMintBatchTokens } = await setup();
-    mockMintBatchTokens.mockResolvedValue("0xhextx");
+    mockMintBatchTokens.mockResolvedValue({
+      txHash: "0xhextx",
+      tokenIds: [BigInt("0xabc123"), BigInt("0xdef456")],
+    });
 
     await runCommand(
       cmd,
@@ -148,7 +158,10 @@ describe("mint-tokens command", () => {
 
   it("should respect --amount option", async () => {
     const { cmd, mockMintBatchTokens } = await setup();
-    mockMintBatchTokens.mockResolvedValue("0xbatch");
+    mockMintBatchTokens.mockResolvedValue({
+      txHash: "0xbatch",
+      tokenIds: [BigInt("123456"), BigInt("789012")],
+    });
     writeMetadataResults(multipleEntries());
 
     await runCommand(cmd, "--to", "0xRecipient", "--amount", "5");
@@ -172,7 +185,10 @@ describe("mint-tokens command", () => {
 
   it("should save mint-result.json after successful mint", async () => {
     const { cmd, mockMintBatchTokens } = await setup();
-    mockMintBatchTokens.mockResolvedValue("0xsavedtx");
+    mockMintBatchTokens.mockResolvedValue({
+      txHash: "0xsavedtx",
+      tokenIds: [BigInt("123456"), BigInt("789012")],
+    });
     writeMetadataResults(multipleEntries());
 
     await runCommand(cmd, "--to", "0xRecipient");
@@ -185,13 +201,19 @@ describe("mint-tokens command", () => {
       mintedTo: "0xRecipient",
       tokenCount: 2,
       amount: 1,
-      tokenIds: ["0x1e240", "0xc0a14"],
+      tokenIds: [
+        ethers.toBeHex(123456n, 32),
+        ethers.toBeHex(789012n, 32),
+      ],
     });
   });
 
   it("should log the transaction hash on success", async () => {
     const { cmd, mockMintToken } = await setup();
-    mockMintToken.mockResolvedValue("0xtxhash999");
+    mockMintToken.mockResolvedValue({
+      txHash: "0xtxhash999",
+      tokenIds: [BigInt("123456")],
+    });
     writeMetadataResults(singleEntry());
 
     await runCommand(cmd, "--to", "0xRecipient");

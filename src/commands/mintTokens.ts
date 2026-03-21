@@ -1,10 +1,8 @@
 import { Command } from "commander";
 import fs from "fs";
 import path from "path";
-import {
-  mintToken,
-  mintBatchTokens,
-} from "../services/contractService";
+import { ethers } from "ethers";
+import { mintToken, mintBatchTokens } from "../services/contractService";
 import { GroupMetadataResult } from "../types";
 
 const OUTPUT_DIR = "./output";
@@ -46,23 +44,23 @@ export const mintTokensCommand = new Command("mint-tokens")
 
     console.log(`\nMinting ${tokenIds.length} token(s) (amount: ${amount} each) to ${opts.to}...\n`);
 
-    let txHash: string;
+    let mintOutcome: { txHash: string; tokenIds: bigint[] };
     if (tokenIds.length === 1) {
-      txHash = await mintToken(opts.to, tokenIds[0], amount);
+      mintOutcome = await mintToken(opts.to, tokenIds[0], amount);
     } else {
-      txHash = await mintBatchTokens(opts.to, tokenIds, amounts);
+      mintOutcome = await mintBatchTokens(opts.to, tokenIds, amounts);
     }
 
-    console.log(`\nDone. TX: ${txHash}`);
+    console.log(`\nDone. TX: ${mintOutcome.txHash}`);
 
     // Save mint result for sync-db to pick up
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     const mintResult = {
-      txHash,
+      txHash: mintOutcome.txHash,
       mintedTo: opts.to,
-      tokenCount: tokenIds.length,
+      tokenCount: mintOutcome.tokenIds.length,
       amount,
-      tokenIds: tokenIds.map((id) => "0x" + id.toString(16)),
+      tokenIds: mintOutcome.tokenIds.map((id) => ethers.toBeHex(id, 32)),
     };
     const mintResultPath = path.join(OUTPUT_DIR, "mint-result.json");
     fs.writeFileSync(mintResultPath, JSON.stringify(mintResult, null, 2));

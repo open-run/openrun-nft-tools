@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import fs from "fs";
 import path from "path";
+import { ethers } from "ethers";
 import { config } from "../config";
 import { uploadImagesGrouped, uploadMetadataFolder } from "../services/pinataService";
 import { generateMetadataFromGrouped } from "../services/metadataService";
@@ -89,15 +90,16 @@ export const pipelineCommand = new Command("pipeline")
       }
       console.log("\n═══ Step 5: Mint Tokens ═══\n");
       const amounts = tokenIds.map(() => mintAmount);
-      mintTxHash = await mintBatchTokens(opts.to, tokenIds, amounts);
+      const mintOutcome = await mintBatchTokens(opts.to, tokenIds, amounts);
+      mintTxHash = mintOutcome.txHash;
 
       // Save mint result
       const mintResult = {
-        txHash: mintTxHash,
+        txHash: mintOutcome.txHash,
         mintedTo: opts.to,
-        tokenCount: tokenIds.length,
+        tokenCount: mintOutcome.tokenIds.length,
         amount: mintAmount,
-        tokenIds: tokenIds.map((id) => "0x" + id.toString(16)),
+        tokenIds: mintOutcome.tokenIds.map((id) => ethers.toBeHex(id, 32)),
       };
       fs.writeFileSync(
         path.join(OUTPUT_DIR, "mint-result.json"),

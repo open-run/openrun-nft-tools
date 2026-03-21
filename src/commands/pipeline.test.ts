@@ -106,7 +106,15 @@ describe("pipeline command", () => {
     vi.mocked(confirmMod.confirm).mockResolvedValue(true);
 
     const mockMintBatchTokens = vi.mocked(contractSvc.mintBatchTokens);
-    mockMintBatchTokens.mockResolvedValue("0xMintTx");
+    mockMintBatchTokens.mockResolvedValue({
+      txHash: "0xMintTx",
+      tokenIds: [
+        BigInt(SHOES1_HASH),
+        BigInt(SHOES1_HASH),
+        BigInt(HAT1_HASH),
+        BigInt(HAT1_HASH),
+      ],
+    });
 
     const mocks = {
       mockUploadImagesGrouped: vi.mocked(pinata.uploadImagesGrouped),
