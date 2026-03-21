@@ -54,7 +54,7 @@ export interface GroupedUploadResults {
 
 export interface GroupMetadataResult {
   name: string;         // item name without extension (e.g., "shoes1")
-  nameHash: string;     // SHA3-256 hex of name — used as file stem and future token ID
+  nameHash: string;     // SHA3-256 hex of "parentFolder/name" — used as file stem and token ID
   fileName: string;     // nameHash + ".json"
   filePath: string;     // absolute path to the generated JSON
   imageCID: string;     // raw CID string

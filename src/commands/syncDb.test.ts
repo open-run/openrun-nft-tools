@@ -97,9 +97,9 @@ describe("sync-db command", () => {
     },
     {
       name: "shoes1",
-      nameHash: "abc123",
-      fileName: "abc123.json",
-      filePath: "/tmp/abc123.json",
+      nameHash: "abc321",
+      fileName: "abc321.json",
+      filePath: "/tmp/abc321.json",
       imageCID: "QmThumb1",
       category: "shoes",
       parentFolder: "thumbnail",
@@ -154,9 +154,9 @@ describe("sync-db command", () => {
     ];
     const multiResults: GroupMetadataResult[] = [
       { name: "shoes1", nameHash: "abc123", fileName: "abc123.json", filePath: "/tmp/abc123.json", imageCID: "QmAvatar1", category: "shoes", parentFolder: "avatar" },
-      { name: "shoes1", nameHash: "abc123", fileName: "abc123.json", filePath: "/tmp/abc123.json", imageCID: "QmThumb1", category: "shoes", parentFolder: "thumbnail" },
+      { name: "shoes1", nameHash: "abc321", fileName: "abc321.json", filePath: "/tmp/abc321.json", imageCID: "QmThumb1", category: "shoes", parentFolder: "thumbnail" },
       { name: "hat1", nameHash: "def456", fileName: "def456.json", filePath: "/tmp/def456.json", imageCID: "QmAvatar2", category: "headAcc", parentFolder: "avatar" },
-      { name: "hat1", nameHash: "def456", fileName: "def456.json", filePath: "/tmp/def456.json", imageCID: "QmThumb2", category: "headAcc", parentFolder: "thumbnail" },
+      { name: "hat1", nameHash: "def654", fileName: "def654.json", filePath: "/tmp/def654.json", imageCID: "QmThumb2", category: "headAcc", parentFolder: "thumbnail" },
     ];
     const { cmd, mockInsertBatchNFTs } = await setup(multiRecords);
     setupOutputFiles(multiResults);

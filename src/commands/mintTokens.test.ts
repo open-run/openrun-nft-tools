@@ -72,6 +72,15 @@ describe("mint-tokens command", () => {
         category: "bodyAcc",
         parentFolder: "avatar",
       },
+      {
+        name: "shoes1",
+        nameHash: "654321",
+        fileName: "654321.json",
+        filePath: "/tmp/654321.json",
+        imageCID: "QmImg1t",
+        category: "bodyAcc",
+        parentFolder: "thumbnail",
+      },
     ];
   }
 
@@ -87,6 +96,15 @@ describe("mint-tokens command", () => {
         parentFolder: "avatar",
       },
       {
+        name: "shoes1",
+        nameHash: "654321",
+        fileName: "654321.json",
+        filePath: "/tmp/654321.json",
+        imageCID: "QmImg1t",
+        category: "bodyAcc",
+        parentFolder: "thumbnail",
+      },
+      {
         name: "hat1",
         nameHash: "789012",
         fileName: "789012.json",
@@ -95,32 +113,41 @@ describe("mint-tokens command", () => {
         category: "headAcc",
         parentFolder: "avatar",
       },
+      {
+        name: "hat1",
+        nameHash: "210987",
+        fileName: "210987.json",
+        filePath: "/tmp/210987.json",
+        imageCID: "QmImg2t",
+        category: "headAcc",
+        parentFolder: "thumbnail",
+      },
     ];
   }
 
-  it("should mint single token from metadata-results.json when it has 1 entry", async () => {
+  it("should batch mint avatar+thumbnail tokens from metadata-results.json", async () => {
     const { cmd, mockMintToken, mockMintBatchTokens } = await setup();
-    mockMintToken.mockResolvedValue({
-      txHash: "0xsingle",
-      tokenIds: [BigInt("123456")],
+    mockMintBatchTokens.mockResolvedValue({
+      txHash: "0xpair",
+      tokenIds: [BigInt("123456"), BigInt("654321")],
     });
     writeMetadataResults(singleEntry());
 
     await runCommand(cmd, "--to", "0xRecipient");
 
-    expect(mockMintToken).toHaveBeenCalledWith(
+    expect(mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
-      BigInt("123456"),
-      1
+      [BigInt("123456"), BigInt("654321")],
+      [1, 1]
     );
-    expect(mockMintBatchTokens).not.toHaveBeenCalled();
+    expect(mockMintToken).not.toHaveBeenCalled();
   });
 
-  it("should batch mint from metadata-results.json when it has multiple entries", async () => {
+  it("should batch mint all tokens from multiple pairs", async () => {
     const { cmd, mockMintToken, mockMintBatchTokens } = await setup();
     mockMintBatchTokens.mockResolvedValue({
       txHash: "0xbatch",
-      tokenIds: [BigInt("123456"), BigInt("789012")],
+      tokenIds: [BigInt("123456"), BigInt("654321"), BigInt("789012"), BigInt("210987")],
     });
     writeMetadataResults(multipleEntries());
 
@@ -128,8 +155,8 @@ describe("mint-tokens command", () => {
 
     expect(mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
-      [BigInt("123456"), BigInt("789012")],
-      [1, 1]
+      [BigInt("123456"), BigInt("654321"), BigInt("789012"), BigInt("210987")],
+      [1, 1, 1, 1]
     );
     expect(mockMintToken).not.toHaveBeenCalled();
   });
@@ -160,7 +187,7 @@ describe("mint-tokens command", () => {
     const { cmd, mockMintBatchTokens } = await setup();
     mockMintBatchTokens.mockResolvedValue({
       txHash: "0xbatch",
-      tokenIds: [BigInt("123456"), BigInt("789012")],
+      tokenIds: [BigInt("123456"), BigInt("654321"), BigInt("789012"), BigInt("210987")],
     });
     writeMetadataResults(multipleEntries());
 
@@ -168,8 +195,8 @@ describe("mint-tokens command", () => {
 
     expect(mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
-      [BigInt("123456"), BigInt("789012")],
-      [5, 5]
+      [BigInt("123456"), BigInt("654321"), BigInt("789012"), BigInt("210987")],
+      [5, 5, 5, 5]
     );
   });
 
@@ -187,7 +214,7 @@ describe("mint-tokens command", () => {
     const { cmd, mockMintBatchTokens } = await setup();
     mockMintBatchTokens.mockResolvedValue({
       txHash: "0xsavedtx",
-      tokenIds: [BigInt("123456"), BigInt("789012")],
+      tokenIds: [BigInt("123456"), BigInt("654321"), BigInt("789012"), BigInt("210987")],
     });
     writeMetadataResults(multipleEntries());
 
@@ -199,20 +226,22 @@ describe("mint-tokens command", () => {
     expect(saved).toMatchObject({
       txHash: "0xsavedtx",
       mintedTo: "0xRecipient",
-      tokenCount: 2,
+      tokenCount: 4,
       amount: 1,
       tokenIds: [
         ethers.toBeHex(123456n, 32),
+        ethers.toBeHex(BigInt("654321"), 32),
         ethers.toBeHex(789012n, 32),
+        ethers.toBeHex(BigInt("210987"), 32),
       ],
     });
   });
 
   it("should log the transaction hash on success", async () => {
-    const { cmd, mockMintToken } = await setup();
-    mockMintToken.mockResolvedValue({
+    const { cmd, mockMintBatchTokens } = await setup();
+    mockMintBatchTokens.mockResolvedValue({
       txHash: "0xtxhash999",
-      tokenIds: [BigInt("123456")],
+      tokenIds: [BigInt("123456"), BigInt("654321")],
     });
     writeMetadataResults(singleEntry());
 

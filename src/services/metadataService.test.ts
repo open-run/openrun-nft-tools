@@ -38,7 +38,7 @@ describe("metadataService", () => {
 
     const results = generateMetadataFromGrouped(input, tmpDir);
 
-    const expectedHash = BigInt(keccak256(toUtf8Bytes("shoes1"))).toString();
+    const expectedHash = BigInt(keccak256(toUtf8Bytes("avatar/shoes1"))).toString();
     expect(results[0].nameHash).toBe(expectedHash);
     expect(results[0].fileName).toBe(`${expectedHash}.json`);
   });
@@ -73,7 +73,7 @@ describe("metadataService", () => {
     const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
     expect(json.image).toBe("ipfs://QmFlag");
     expect(json.attributes).toContainEqual({
-      trait_type: "avatar",
+      trait_type: "image_type",
       value: "avatar",
     });
     expect(json.attributes).toContainEqual({
@@ -117,7 +117,7 @@ describe("metadataService", () => {
     expect(eyesJson.image).toBe("ipfs://QmFace1Dir/eyes.png");
     expect(eyesJson.name).toBe("eyes");
     expect(eyesJson.attributes).toContainEqual({
-      trait_type: "avatar",
+      trait_type: "image_type",
       value: "avatar",
     });
     expect(eyesJson.attributes).toContainEqual({
@@ -246,7 +246,7 @@ describe("metadataService", () => {
     const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
     expect(json.attributes).toContainEqual({ trait_type: "category", value: "shoes" });
     expect(json.attributes).toContainEqual({
-      trait_type: "thumbnail",
+      trait_type: "image_type",
       value: "thumbnail",
     });
     expect(json.attributes).toContainEqual({

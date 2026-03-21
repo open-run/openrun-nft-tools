@@ -73,7 +73,7 @@ describe("mergeMetadataToRecords", () => {
         { trait_type: "rarity", value: "common" },
       ],
     });
-    const thumbnailPath = writeMetadataJson(tmpDir, "123456789", {
+    const thumbnailPath = writeMetadataJson(tmpDir, "789012", {
       description: "bodyAcc 파츠입니다.",
       attributes: [
         { trait_type: "category", value: "bodyAcc" },
@@ -88,7 +88,7 @@ describe("mergeMetadataToRecords", () => {
         filePath: avatarPath,
       }),
       makeEntry("shoes1", "thumbnail", {
-        nameHash: "123456",
+        nameHash: "789012",
         imageCID: "QmThumb1",
         filePath: thumbnailPath,
       }),
@@ -126,9 +126,9 @@ describe("mergeMetadataToRecords", () => {
 
     const entries: GroupMetadataResult[] = [
       makeEntry("shoes1", "avatar", { nameHash: "111111", imageCID: "QmAv1", category: "bodyAcc", filePath: path1 }),
-      makeEntry("shoes1", "thumbnail", { nameHash: "111111", imageCID: "QmTh1", category: "bodyAcc", filePath: path2 }),
+      makeEntry("shoes1", "thumbnail", { nameHash: "aaa111-thumb", imageCID: "QmTh1", category: "bodyAcc", filePath: path2 }),
       makeEntry("hat1", "avatar", { nameHash: "222222", imageCID: "QmAv2", category: "headAcc", filePath: path3 }),
-      makeEntry("hat1", "thumbnail", { nameHash: "222222", imageCID: "QmTh2", category: "headAcc", filePath: path4 }),
+      makeEntry("hat1", "thumbnail", { nameHash: "bbb222-thumb", imageCID: "QmTh2", category: "headAcc", filePath: path4 }),
     ];
 
     const records = mergeMetadataToRecords(entries);

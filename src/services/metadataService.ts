@@ -60,7 +60,7 @@ type WriteMetadataParams = {
 function writeMetadataEntry(params: WriteMetadataParams): GroupMetadataResult {
   const { absDir, name, description, image, imageCID, category, parentFolder, rarity } =
     params;
-  const nameHash = BigInt(keccak256(toUtf8Bytes(name))).toString();
+  const nameHash = BigInt(keccak256(toUtf8Bytes(`${parentFolder}/${name}`))).toString();
   const fileName = `${nameHash}.json`;
   const filePath = path.join(absDir, fileName);
 
