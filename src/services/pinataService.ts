@@ -8,9 +8,14 @@ import {
   GroupedUploadResults,
 } from "../types";
 
-const pinata = new PinataSDK({
-  pinataJwt: config.pinataJwt,
-  pinataGateway: config.pinataGateway,
+const pinataImages = new PinataSDK({
+  pinataJwt: config.pinataImagesJwt,
+  pinataGateway: config.pinataImagesGateway,
+});
+
+const pinataMetadata = new PinataSDK({
+  pinataJwt: config.pinataMetadataJwt,
+  pinataGateway: config.pinataMetadataGateway,
 });
 
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"];
@@ -44,7 +49,7 @@ export async function uploadMetadataFolder(
     return new File([fileBuffer], fileName, { type: "application/json" });
   });
 
-  const upload = await pinata.upload.public
+  const upload = await pinataMetadata.upload.public
     .fileArray(files)
     .name("openrun-metadata");
 
@@ -118,17 +123,17 @@ export async function uploadImagesGrouped(
 
       // Find or create public Pinata group (avoid duplicates)
       console.log(`Creating group: ${groupName}`);
-      const existingGroups = await pinata.groups.public.list().name(groupName);
+      const existingGroups = await pinataImages.groups.public.list().name(groupName);
       const existing = existingGroups.groups.find((g) => g.name === groupName);
       const group = existing
         ? existing
-        : await pinata.groups.public.create({ name: groupName });
+        : await pinataImages.groups.public.create({ name: groupName });
       const groupId = group.id;
       const items: GroupUploadItem[] = [];
 
       // Fetch existing files in this group to skip duplicates
       const existingFiles = existing
-        ? (await pinata.files.public.list().group(groupId)).files
+        ? (await pinataImages.files.public.list().group(groupId)).files
         : [];
       const existingNames = new Set(existingFiles.map((f) => f.name));
 
@@ -154,7 +159,7 @@ export async function uploadImagesGrouped(
         });
 
         console.log(`  Uploading file: ${fileName}`);
-        const upload = await pinata.upload.public
+        const upload = await pinataImages.upload.public
           .file(file)
           .group(groupId);
 
@@ -199,7 +204,7 @@ export async function uploadImagesGrouped(
         });
 
         console.log(`  Uploading folder: ${subDir}/`);
-        const upload = await pinata.upload.public
+        const upload = await pinataImages.upload.public
           .fileArray(fileArray)
           .group(groupId)
           .name(subDir);

@@ -35,8 +35,10 @@ vi.mock("../utils/mergeRecords", () => ({
 
 vi.mock("../config", () => ({
   config: {
-    pinataJwt: "test-jwt",
-    pinataGateway: "test-gateway",
+    pinataImagesJwt: "test-images-jwt",
+    pinataImagesGateway: "test-images-gateway",
+    pinataMetadataJwt: "test-metadata-jwt",
+    pinataMetadataGateway: "test-metadata-gateway",
     imagesDir: "./images",
     metadataBaseName: "TestNFT",
     metadataBaseDescription: "Test description",

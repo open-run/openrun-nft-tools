@@ -98,8 +98,10 @@ See `.env.example` for all required variables:
 
 | Variable | Description |
 |----------|-------------|
-| `PINATA_JWT` | Pinata API JWT token |
-| `PINATA_GATEWAY` | Your Pinata gateway domain |
+| `PINATA_IMAGES_JWT` | Pinata API JWT token for the images account |
+| `PINATA_IMAGES_GATEWAY` | Pinata gateway domain for the images account |
+| `PINATA_METADATA_JWT` | Pinata API JWT token for the metadata account |
+| `PINATA_METADATA_GATEWAY` | Pinata gateway domain for the metadata account |
 | `RPC_URL` | Blockchain RPC endpoint |
 | `PRIVATE_KEY` | Wallet private key for contract transactions |
 | `CONTRACT_ADDRESS` | Deployed OpenRun contract address |

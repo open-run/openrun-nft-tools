@@ -2,9 +2,13 @@ import dotenv from "dotenv";
 dotenv.config();
 
 export const config = {
-  // Pinata
-  pinataJwt: process.env.PINATA_JWT || "",
-  pinataGateway: process.env.PINATA_GATEWAY || "",
+  // Pinata - Images account (avatars + thumbnails)
+  pinataImagesJwt: process.env.PINATA_IMAGES_JWT || "",
+  pinataImagesGateway: process.env.PINATA_IMAGES_GATEWAY || "",
+
+  // Pinata - Metadata account (ERC-1155 metadata folder)
+  pinataMetadataJwt: process.env.PINATA_METADATA_JWT || "",
+  pinataMetadataGateway: process.env.PINATA_METADATA_GATEWAY || "",
 
   // Blockchain
   rpcUrl: process.env.RPC_URL || "https://public.sepolia.rpc.status.network",

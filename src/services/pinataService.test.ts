@@ -52,8 +52,10 @@ vi.mock("pinata", () => ({
 
 vi.mock("../config", () => ({
   config: {
-    pinataJwt: "test-jwt-token",
-    pinataGateway: "test-gateway",
+    pinataImagesJwt: "test-images-jwt",
+    pinataImagesGateway: "test-images-gateway",
+    pinataMetadataJwt: "test-metadata-jwt",
+    pinataMetadataGateway: "test-metadata-gateway",
   },
 }));
 
