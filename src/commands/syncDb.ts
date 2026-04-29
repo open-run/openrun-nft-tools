@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import fs from "fs";
 import path from "path";
-import { ensureTable, insertBatchNFTs, closePool } from "../services/dbService";
+import { ensureTable, insertBatchNfts, closePool } from "../services/dbService";
 import { GroupMetadataResult } from "../types";
 import { mergeMetadataToRecords } from "../utils/mergeRecords";
 
@@ -22,13 +22,14 @@ export const syncDbCommand = new Command("sync-db")
     );
 
     const records = mergeMetadataToRecords(metadataResults);
+    const totalTokens = records.reduce((sum, r) => sum + r.tokens.length, 0);
 
-    console.log(`\nMerged ${metadataResults.length} entries into ${records.length} records.`);
-    console.log(`\nSyncing ${records.length} records to tb_nfts...\n`);
+    console.log(`\nMerged ${metadataResults.length} entries into ${records.length} NFT rows (${totalTokens} tokens).`);
+    console.log(`\nSyncing ${records.length} NFT rows to tb_nfts...\n`);
 
     try {
       await ensureTable();
-      await insertBatchNFTs(records);
+      await insertBatchNfts(records);
       console.log("\nDone.");
     } finally {
       await closePool();

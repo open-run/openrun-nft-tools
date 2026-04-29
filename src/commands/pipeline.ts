@@ -6,7 +6,7 @@ import { config } from "../config";
 import { uploadImagesGrouped, uploadMetadataFolder } from "../services/pinataService";
 import { generateMetadataFromGrouped } from "../services/metadataService";
 import { setBaseURI, mintBatchTokens } from "../services/contractService";
-import { ensureTable, insertBatchNFTs, closePool } from "../services/dbService";
+import { ensureTable, insertBatchNfts, closePool } from "../services/dbService";
 import { GroupedUploadResults, GroupMetadataResult } from "../types";
 
 import { confirm } from "../utils/confirm";
@@ -120,7 +120,7 @@ export const pipelineCommand = new Command("pipeline")
       try {
         await ensureTable();
         const records = mergeMetadataToRecords(metadataResults);
-        dbRecords = await insertBatchNFTs(records);
+        dbRecords = await insertBatchNfts(records);
       } finally {
         await closePool();
       }

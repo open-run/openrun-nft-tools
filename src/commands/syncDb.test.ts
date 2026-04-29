@@ -3,11 +3,11 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { Command } from "commander";
-import type { GroupMetadataResult, NFTRecord } from "../types";
+import type { GroupMetadataResult, NftWithTokens } from "../types";
 
 vi.mock("../services/dbService", () => ({
   ensureTable: vi.fn(),
-  insertBatchNFTs: vi.fn(),
+  insertBatchNfts: vi.fn(),
   closePool: vi.fn(),
 }));
 
@@ -37,22 +37,22 @@ describe("sync-db command", () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(mergedRecords: NFTRecord[] = []) {
+  async function setup(mergedRecords: NftWithTokens[] = []) {
     const dbSvc = await import("../services/dbService");
     const mergeModule = await import("../utils/mergeRecords");
     const mod = await import("./syncDb");
     const mockEnsureTable = vi.mocked(dbSvc.ensureTable);
-    const mockInsertBatchNFTs = vi.mocked(dbSvc.insertBatchNFTs);
+    const mockInsertBatchNfts = vi.mocked(dbSvc.insertBatchNfts);
     const mockClosePool = vi.mocked(dbSvc.closePool);
     const mockMerge = vi.mocked(mergeModule.mergeMetadataToRecords);
     mockEnsureTable.mockResolvedValue();
-    mockInsertBatchNFTs.mockResolvedValue(mergedRecords.length);
+    mockInsertBatchNfts.mockResolvedValue(mergedRecords.length);
     mockClosePool.mockResolvedValue();
     mockMerge.mockReturnValue(mergedRecords);
     return {
       cmd: mod.syncDbCommand,
       mockEnsureTable,
-      mockInsertBatchNFTs,
+      mockInsertBatchNfts,
       mockClosePool,
       mockMerge,
     };
@@ -73,15 +73,23 @@ describe("sync-db command", () => {
     );
   }
 
-  const sampleMergedRecords: NFTRecord[] = [
+  const sampleMergedRecords: NftWithTokens[] = [
     {
-      tokenId: BigInt("0xabc123"),
-      name: "shoes1",
-      description: "shoes 파츠입니다.",
-      category: "shoes",
-      rarity: "common",
-      thumbnailCid: "QmThumb1",
-      avatarCid: "QmAvatar1",
+      nft: {
+        name: "shoes1",
+        category: "shoes",
+        rarity: "common",
+        thumbnailCid: "QmThumb1",
+        thumbnailFile: null,
+        avatarCid: "QmAvatar1",
+        avatarFile: null,
+        avatar2Cid: null,
+        avatar2File: null,
+      },
+      tokens: [
+        { tokenId: BigInt("0xabc123"), imageRole: "thumbnail" },
+        { tokenId: BigInt("0xabc456"), imageRole: "avatar" },
+      ],
     },
   ];
 
@@ -122,34 +130,50 @@ describe("sync-db command", () => {
   });
 
   it("should sync merged records to database", async () => {
-    const { cmd, mockEnsureTable, mockInsertBatchNFTs } = await setup(sampleMergedRecords);
+    const { cmd, mockEnsureTable, mockInsertBatchNfts } = await setup(sampleMergedRecords);
     setupOutputFiles(sampleMetadataResults);
 
     await runCommand(cmd);
 
     expect(mockEnsureTable).toHaveBeenCalled();
-    expect(mockInsertBatchNFTs).toHaveBeenCalledWith(sampleMergedRecords);
+    expect(mockInsertBatchNfts).toHaveBeenCalledWith(sampleMergedRecords);
   });
 
-  it("should sync multiple merged records with avatar and thumbnail CIDs", async () => {
-    const multiRecords: NFTRecord[] = [
+  it("should sync multiple merged records", async () => {
+    const multiRecords: NftWithTokens[] = [
       {
-        tokenId: BigInt("0xabc123"),
-        name: "shoes1",
-        description: "shoes 파츠입니다.",
-        category: "shoes",
-        rarity: "common",
-        thumbnailCid: "QmThumb1",
-        avatarCid: "QmAvatar1",
+        nft: {
+          name: "shoes1",
+          category: "shoes",
+          rarity: "common",
+          thumbnailCid: "QmThumb1",
+          thumbnailFile: null,
+          avatarCid: "QmAvatar1",
+          avatarFile: null,
+          avatar2Cid: null,
+          avatar2File: null,
+        },
+        tokens: [
+          { tokenId: BigInt("0xabc123"), imageRole: "thumbnail" },
+          { tokenId: BigInt("0xabc456"), imageRole: "avatar" },
+        ],
       },
       {
-        tokenId: BigInt("0xdef456"),
-        name: "hat1",
-        description: "head_acc 파츠입니다.",
-        category: "head_acc",
-        rarity: "rare",
-        thumbnailCid: "QmThumb2",
-        avatarCid: "QmAvatar2",
+        nft: {
+          name: "hat1",
+          category: "head_acc",
+          rarity: "rare",
+          thumbnailCid: "QmThumb2",
+          thumbnailFile: null,
+          avatarCid: "QmAvatar2",
+          avatarFile: null,
+          avatar2Cid: null,
+          avatar2File: null,
+        },
+        tokens: [
+          { tokenId: BigInt("0xdef123"), imageRole: "thumbnail" },
+          { tokenId: BigInt("0xdef456"), imageRole: "avatar" },
+        ],
       },
     ];
     const multiResults: GroupMetadataResult[] = [
@@ -158,18 +182,18 @@ describe("sync-db command", () => {
       { name: "hat1", nameHash: "def456", fileName: "def456.json", filePath: "/tmp/def456.json", imageCID: "QmAvatar2", category: "headAcc", parentFolder: "avatar" },
       { name: "hat1", nameHash: "def654", fileName: "def654.json", filePath: "/tmp/def654.json", imageCID: "QmThumb2", category: "headAcc", parentFolder: "thumbnail" },
     ];
-    const { cmd, mockInsertBatchNFTs } = await setup(multiRecords);
+    const { cmd, mockInsertBatchNfts } = await setup(multiRecords);
     setupOutputFiles(multiResults);
 
     await runCommand(cmd);
 
-    expect(mockInsertBatchNFTs).toHaveBeenCalledWith(multiRecords);
+    expect(mockInsertBatchNfts).toHaveBeenCalledWith(multiRecords);
   });
 
   it("should always close the pool even on error", async () => {
-    const { cmd, mockInsertBatchNFTs, mockClosePool } = await setup(sampleMergedRecords);
+    const { cmd, mockInsertBatchNfts, mockClosePool } = await setup(sampleMergedRecords);
     setupOutputFiles(sampleMetadataResults);
-    mockInsertBatchNFTs.mockRejectedValue(new Error("DB error"));
+    mockInsertBatchNfts.mockRejectedValue(new Error("DB error"));
 
     await expect(runCommand(cmd)).rejects.toThrow("DB error");
 

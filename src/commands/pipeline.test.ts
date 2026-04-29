@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { Command } from "commander";
-import type { GroupedUploadResults, GroupMetadataResult, NFTRecord } from "../types";
+import type { GroupedUploadResults, GroupMetadataResult, NftWithTokens } from "../types";
 
 vi.mock("../utils/confirm", () => ({
   confirm: vi.fn().mockResolvedValue(true),
@@ -25,7 +25,7 @@ vi.mock("../services/contractService", () => ({
 
 vi.mock("../services/dbService", () => ({
   ensureTable: vi.fn(),
-  insertBatchNFTs: vi.fn(),
+  insertBatchNfts: vi.fn(),
   closePool: vi.fn(),
 }));
 
@@ -71,9 +71,41 @@ const metadataResults: GroupMetadataResult[] = [
   { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageCID: "QmThumb2", category: "bodyAcc", parentFolder: "thumbnail" },
 ];
 
-const mergedRecords: NFTRecord[] = [
-  { tokenId: BigInt(SHOES1_HASH), name: "shoes1", description: "bodyAcc 파츠입니다.", category: "body_acc", rarity: "common", thumbnailCid: "QmThumb1", avatarCid: "QmImg1" },
-  { tokenId: BigInt(HAT1_HASH), name: "hat1", description: "bodyAcc 파츠입니다.", category: "body_acc", rarity: "common", thumbnailCid: "QmThumb2", avatarCid: "QmImg2" },
+const mergedRecords: NftWithTokens[] = [
+  {
+    nft: {
+      name: "shoes1",
+      category: "body_acc",
+      rarity: "common",
+      thumbnailCid: "QmThumb1",
+      thumbnailFile: null,
+      avatarCid: "QmImg1",
+      avatarFile: null,
+      avatar2Cid: null,
+      avatar2File: null,
+    },
+    tokens: [
+      { tokenId: BigInt(SHOES1_HASH), imageRole: "thumbnail" },
+      { tokenId: BigInt(SHOES1_HASH), imageRole: "avatar" },
+    ],
+  },
+  {
+    nft: {
+      name: "hat1",
+      category: "body_acc",
+      rarity: "common",
+      thumbnailCid: "QmThumb2",
+      thumbnailFile: null,
+      avatarCid: "QmImg2",
+      avatarFile: null,
+      avatar2Cid: null,
+      avatar2File: null,
+    },
+    tokens: [
+      { tokenId: BigInt(HAT1_HASH), imageRole: "thumbnail" },
+      { tokenId: BigInt(HAT1_HASH), imageRole: "avatar" },
+    ],
+  },
 ];
 
 describe("pipeline command", () => {
@@ -123,7 +155,7 @@ describe("pipeline command", () => {
       mockSetBaseURI: vi.mocked(contractSvc.setBaseURI),
       mockMintBatchTokens,
       mockEnsureTable: vi.mocked(dbSvc.ensureTable),
-      mockInsertBatchNFTs: vi.mocked(dbSvc.insertBatchNFTs),
+      mockInsertBatchNfts: vi.mocked(dbSvc.insertBatchNfts),
       mockClosePool: vi.mocked(dbSvc.closePool),
       mockMergeMetadataToRecords: vi.mocked(mergeRecordsMod.mergeMetadataToRecords),
     };
@@ -133,7 +165,7 @@ describe("pipeline command", () => {
     mocks.mockUploadMetadataFolder.mockResolvedValue("QmMetaCID");
     mocks.mockSetBaseURI.mockResolvedValue("0xBaseUriTx");
     mocks.mockEnsureTable.mockResolvedValue();
-    mocks.mockInsertBatchNFTs.mockResolvedValue(2);
+    mocks.mockInsertBatchNfts.mockResolvedValue(2);
     mocks.mockClosePool.mockResolvedValue();
     mocks.mockMergeMetadataToRecords.mockReturnValue(mergedRecords);
 
@@ -166,7 +198,7 @@ describe("pipeline command", () => {
     );
     expect(s.mockMergeMetadataToRecords).toHaveBeenCalledWith(metadataResults);
     expect(s.mockEnsureTable).toHaveBeenCalled();
-    expect(s.mockInsertBatchNFTs).toHaveBeenCalledWith(mergedRecords);
+    expect(s.mockInsertBatchNfts).toHaveBeenCalledWith(mergedRecords);
     expect(s.mockClosePool).toHaveBeenCalled();
   });
 
@@ -175,7 +207,7 @@ describe("pipeline command", () => {
     await runCommand(s.cmd, "--skip-db", "--to", "0xRecipient");
 
     expect(s.mockEnsureTable).not.toHaveBeenCalled();
-    expect(s.mockInsertBatchNFTs).not.toHaveBeenCalled();
+    expect(s.mockInsertBatchNfts).not.toHaveBeenCalled();
     expect(s.mockClosePool).not.toHaveBeenCalled();
   });
 

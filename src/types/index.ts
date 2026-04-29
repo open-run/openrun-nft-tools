@@ -19,14 +19,28 @@ export type Category =
 
 export type Rarity = "common" | "rare" | "epic";
 
-export interface NFTRecord {
-  tokenId: bigint;
+export type ImageRole = "thumbnail" | "avatar" | "avatar_back";
+
+export interface NftRecord {
   name: string;
-  description: string | null;
   category: Category;
   rarity: Rarity;
   thumbnailCid: string | null;
+  thumbnailFile: string | null;
   avatarCid: string | null;
+  avatarFile: string | null;
+  avatar2Cid: string | null;
+  avatar2File: string | null;
+}
+
+export interface NftTokenRecord {
+  tokenId: bigint;
+  imageRole: ImageRole;
+}
+
+export interface NftWithTokens {
+  nft: NftRecord;
+  tokens: NftTokenRecord[];
 }
 
 export interface GroupUploadItem {
