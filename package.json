@@ -18,11 +18,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@ethersphere/bee-js": "^12.2.1",
     "commander": "^12.1.0",
     "dotenv": "^16.4.5",
     "ethers": "^6.13.1",
-    "mysql2": "^3.11.0",
-    "pinata": "^2.5.5"
+    "mysql2": "^3.11.0"
   },
   "devDependencies": {
     "@types/node": "^22.5.0",
