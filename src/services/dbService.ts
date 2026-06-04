@@ -32,12 +32,9 @@ export async function ensureTable(): Promise<void> {
       name           VARCHAR(100) NOT NULL,
       category       ENUM('body_acc','head_acc','ear_acc','top','shoes','face','skin','pants','hair') NOT NULL,
       rarity         ENUM('common','rare','epic') NOT NULL,
-      thumbnail_cid  VARCHAR(255) NULL,
-      thumbnail_file VARCHAR(255) NULL,
-      avatar_cid     VARCHAR(255) NULL,
-      avatar_file    VARCHAR(255) NULL,
-      avatar2_cid    VARCHAR(255) NULL,
-      avatar2_file   VARCHAR(255) NULL,
+      thumbnail_ref  VARCHAR(255) NULL,
+      avatar_ref     VARCHAR(255) NULL,
+      avatar2_ref    VARCHAR(255) NULL,
       UNIQUE KEY uq_name_category (name, category)
     )
   `);
@@ -64,26 +61,20 @@ export async function insertBatchNfts(records: NftWithTokens[]): Promise<number>
   for (const rec of records) {
     const nft = rec.nft;
     const [result] = await conn.execute(
-      `INSERT INTO tb_nfts (name, category, rarity, thumbnail_cid, thumbnail_file, avatar_cid, avatar_file, avatar2_cid, avatar2_file)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO tb_nfts (name, category, rarity, thumbnail_ref, avatar_ref, avatar2_ref)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          rarity = VALUES(rarity),
-         thumbnail_cid = VALUES(thumbnail_cid),
-         thumbnail_file = VALUES(thumbnail_file),
-         avatar_cid = VALUES(avatar_cid),
-         avatar_file = VALUES(avatar_file),
-         avatar2_cid = VALUES(avatar2_cid),
-         avatar2_file = VALUES(avatar2_file)`,
+         thumbnail_ref = VALUES(thumbnail_ref),
+         avatar_ref = VALUES(avatar_ref),
+         avatar2_ref = VALUES(avatar2_ref)`,
       [
         nft.name,
         nft.category,
         nft.rarity,
-        nft.thumbnailCid,
-        nft.thumbnailFile,
-        nft.avatarCid,
-        nft.avatarFile,
-        nft.avatar2Cid,
-        nft.avatar2File,
+        nft.thumbnailRef,
+        nft.avatarRef,
+        nft.avatar2Ref,
       ]
     );
 
@@ -127,12 +118,9 @@ export async function getNftByTokenId(
     name: r.name,
     category: r.category as Category,
     rarity: r.rarity as Rarity,
-    thumbnailCid: r.thumbnail_cid,
-    thumbnailFile: r.thumbnail_file,
-    avatarCid: r.avatar_cid,
-    avatarFile: r.avatar_file,
-    avatar2Cid: r.avatar2_cid,
-    avatar2File: r.avatar2_file,
+    thumbnailRef: r.thumbnail_ref,
+    avatarRef: r.avatar_ref,
+    avatar2Ref: r.avatar2_ref,
   };
 
   const tokens: NftTokenRecord[] = records.map((row: any) => ({
