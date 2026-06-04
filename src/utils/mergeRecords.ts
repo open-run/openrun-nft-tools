@@ -36,13 +36,6 @@ function extractRarity(metadata: MetadataJson | null): Rarity {
   return "common";
 }
 
-/** Split imageCID into cid + filename. Folder CIDs contain a `/`. */
-function splitCidAndFile(imageCID: string): { cid: string; file: string | null } {
-  const slashIdx = imageCID.indexOf("/");
-  if (slashIdx === -1) return { cid: imageCID, file: null };
-  return { cid: imageCID.substring(0, slashIdx), file: imageCID.substring(slashIdx + 1) };
-}
-
 /** Strip 앞_/뒤_ prefix and return { baseName, prefix }.
  *  Normalizes to NFC first — macOS stores filenames in NFD (decomposed Hangul). */
 function parseAvatarName(name: string): { baseName: string; prefix: "앞" | "뒤" | null } {
@@ -94,21 +87,16 @@ export function mergeMetadataToRecords(
 
     // Warn about orphans
     if (!group.avatarFront && !group.avatarBack) {
-      console.warn(`[WARN] "${nftName}" has thumbnail but no avatar. avatarCid will be null.`);
+      console.warn(`[WARN] "${nftName}" has thumbnail but no avatar. avatarRef will be null.`);
     }
     if (!group.thumbnail) {
-      console.warn(`[WARN] "${nftName}" has avatar but no thumbnail. thumbnailCid will be null.`);
+      console.warn(`[WARN] "${nftName}" has avatar but no thumbnail. thumbnailRef will be null.`);
     }
 
     // Read metadata from the primary entry's JSON file
     const metadata = readMetadataJson(primary.filePath);
     const rarity = extractRarity(metadata);
     const category = camelToSnake(group.category) as Category;
-
-    // Build CID + filename pairs
-    const thumb = group.thumbnail ? splitCidAndFile(group.thumbnail.imageCID) : null;
-    const av1 = group.avatarFront ? splitCidAndFile(group.avatarFront.imageCID) : null;
-    const av2 = group.avatarBack ? splitCidAndFile(group.avatarBack.imageCID) : null;
 
     // Build token records
     const tokens: NftTokenRecord[] = [];
@@ -127,12 +115,9 @@ export function mergeMetadataToRecords(
         name: nftName,
         category,
         rarity,
-        thumbnailCid: thumb?.cid ?? null,
-        thumbnailFile: thumb?.file ?? null,
-        avatarCid: av1?.cid ?? null,
-        avatarFile: av1?.file ?? null,
-        avatar2Cid: av2?.cid ?? null,
-        avatar2File: av2?.file ?? null,
+        thumbnailRef: group.thumbnail?.imageRef ?? null,
+        avatarRef: group.avatarFront?.imageRef ?? null,
+        avatar2Ref: group.avatarBack?.imageRef ?? null,
       },
       tokens,
     });

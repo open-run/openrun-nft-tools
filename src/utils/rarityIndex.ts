@@ -31,8 +31,11 @@ function _buildRarityIndex(raw: unknown): RarityIndex {
           perParent = new Map<string, string>();
           index.set(parentFolder, perParent);
         }
-        if (!perParent.has(name)) {
-          perParent.set(name, rarity);
+        // NFC-normalize keys: rarity.json is human-edited (NFC), while lookup
+        // keys come from filenames (NFD on macOS) — normalize both sides.
+        const key = name.normalize("NFC");
+        if (!perParent.has(key)) {
+          perParent.set(key, rarity);
         }
       }
     }
@@ -56,10 +59,23 @@ export function loadRarityIndex(imagesDir: string | undefined): RarityIndex {
   }
 }
 
+/**
+ * Resolve rarity for an item, trying each key in order (e.g. the file's base
+ * name first, then its subfolder name — rarity.json may key either).
+ */
 export function resolveRarity(
   index: RarityIndex,
   parentFolder: string,
-  itemKey: string
+  itemKeys: string | string[]
 ): string {
-  return index.get(parentFolder)?.get(itemKey) ?? "common";
+  const keys = Array.isArray(itemKeys) ? itemKeys : [itemKeys];
+  const perParent = index.get(parentFolder);
+  if (perParent) {
+    for (const key of keys) {
+      // normalize to match the NFC-normalized index keys (file names are NFD on macOS)
+      const rarity = perParent.get(key.normalize("NFC"));
+      if (rarity) return rarity;
+    }
+  }
+  return "common";
 }
