@@ -2,13 +2,12 @@ import dotenv from "dotenv";
 dotenv.config();
 
 export const config = {
-  // Pinata - Images account (avatars + thumbnails)
-  pinataImagesJwt: process.env.PINATA_IMAGES_JWT || "",
-  pinataImagesGateway: process.env.PINATA_IMAGES_GATEWAY || "",
-
-  // Pinata - Metadata account (ERC-1155 metadata folder)
-  pinataMetadataJwt: process.env.PINATA_METADATA_JWT || "",
-  pinataMetadataGateway: process.env.PINATA_METADATA_GATEWAY || "",
+  // Swarm (Bee node + postage stamp + public gateway)
+  swarmBeeApiUrl: process.env.SWARM_BEE_API_URL || "http://localhost:1633",
+  swarmStampBatchId: process.env.SWARM_STAMP_BATCH_ID || "",
+  swarmGatewayUrl: (
+    process.env.SWARM_GATEWAY_URL || "https://api.gateway.ethswarm.org"
+  ).replace(/\/+$/, ""),
 
   // Blockchain
   rpcUrl: process.env.RPC_URL || "https://public.sepolia.rpc.status.network",

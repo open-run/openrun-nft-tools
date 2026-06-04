@@ -25,12 +25,9 @@ export interface NftRecord {
   name: string;
   category: Category;
   rarity: Rarity;
-  thumbnailCid: string | null;
-  thumbnailFile: string | null;
-  avatarCid: string | null;
-  avatarFile: string | null;
-  avatar2Cid: string | null;
-  avatar2File: string | null;
+  thumbnailRef: string | null;
+  avatarRef: string | null;
+  avatar2Ref: string | null;
 }
 
 export interface NftTokenRecord {
@@ -44,17 +41,14 @@ export interface NftWithTokens {
 }
 
 export interface GroupUploadItem {
-  name: string;
-  type: "file" | "folder";
-  cid: string;
-  ipfsUrl: string;
-  fileId: string;
-  children?: string[]; // image filenames inside folder-type items
+  name: string; // file name (basename with extension)
+  dir: string;  // directory path relative to the category ("" if at category root)
+  ref: string;  // Swarm reference (bare hex)
+  url: string;  // public gateway URL
 }
 
 export interface GroupUploadResult {
   groupName: string;
-  groupId: string;
   parentFolder: string;
   category: string;
   items: GroupUploadItem[];
@@ -71,7 +65,7 @@ export interface GroupMetadataResult {
   nameHash: string;     // SHA3-256 hex of "parentFolder/name" — used as file stem and token ID
   fileName: string;     // nameHash + ".json"
   filePath: string;     // absolute path to the generated JSON
-  imageCID: string;     // raw CID string
+  imageRef: string;     // bare Swarm reference of the image
   category: string;     // from GroupUploadResult.category
   parentFolder: string; // from GroupUploadResult.parentFolder
 }
