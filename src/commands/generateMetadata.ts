@@ -29,6 +29,18 @@ function isValidGroupedUploadResults(
     if (!Array.isArray(items)) {
       return false;
     }
+
+    for (const item of items) {
+      if (!item || typeof item !== "object") {
+        return false;
+      }
+      // Reject stale pre-Swarm result files (items keyed `cid`, not `ref`),
+      // which would otherwise silently produce ".../bzz/undefined" images.
+      const { name, ref } = item as { name?: unknown; ref?: unknown };
+      if (typeof name !== "string" || typeof ref !== "string") {
+        return false;
+      }
+    }
   }
 
   return true;
@@ -52,6 +64,9 @@ export const generateMetadataCommand = new Command("generate-metadata")
     const parsed: unknown = JSON.parse(fs.readFileSync(inputPath, "utf-8"));
     if (!isValidGroupedUploadResults(parsed)) {
       console.error("Invalid grouped upload results format in input JSON.");
+      console.error(
+        "The file may have been produced by an older version — re-run 'upload-images'."
+      );
       process.exit(1);
     }
 

@@ -12,7 +12,7 @@ const program = new Command();
 program
   .name("openrun-nft-tools")
   .description(
-    "Mass upload images to Pinata, generate ERC-1155 metadata, mint NFTs, and sync to MySQL"
+    "Mass upload images to Swarm, generate ERC-1155 metadata, mint NFTs, and sync to MySQL"
   )
   .version("1.0.0");
 

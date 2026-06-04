@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { ethers } from "ethers";
 import { config } from "../config";
-import { uploadImagesGrouped, uploadMetadataFolder } from "../services/pinataService";
+import { uploadImagesGrouped, uploadMetadataFolder } from "../services/swarmService";
 import { generateMetadataFromGrouped } from "../services/metadataService";
 import { setBaseURI, mintBatchTokens } from "../services/contractService";
 import { ensureTable, insertBatchNfts, closePool } from "../services/dbService";
@@ -11,6 +11,7 @@ import { GroupedUploadResults, GroupMetadataResult } from "../types";
 
 import { confirm } from "../utils/confirm";
 import { mergeMetadataToRecords } from "../utils/mergeRecords";
+import { swarmBaseUri } from "../utils/swarmUrl";
 
 const OUTPUT_DIR = "./output";
 const METADATA_DIR = "./output/metadata";
@@ -29,7 +30,7 @@ export const pipelineCommand = new Command("pipeline")
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
     // Step 1: Upload images (grouped)
-    console.log("\n═══ Step 1: Upload Images to Pinata (grouped) ═══\n");
+    console.log("\n═══ Step 1: Upload Images to Swarm (grouped) ═══\n");
     const uploadResults: GroupedUploadResults = await uploadImagesGrouped(opts.dir);
     const uploadOutputPath = path.join(OUTPUT_DIR, "grouped-upload-results.json");
     fs.writeFileSync(uploadOutputPath, JSON.stringify(uploadResults, null, 2));
@@ -61,12 +62,12 @@ export const pipelineCommand = new Command("pipeline")
 
     // Step 3: Upload metadata folder
     console.log("\n═══ Step 3: Upload Metadata Folder ═══\n");
-    const metadataCID = await uploadMetadataFolder(METADATA_DIR);
-    fs.writeFileSync(path.join(OUTPUT_DIR, "metadata-cid.txt"), metadataCID);
-    console.log(`\nMetadata CID: ${metadataCID}`);
+    const metadataRef = await uploadMetadataFolder(METADATA_DIR);
+    fs.writeFileSync(path.join(OUTPUT_DIR, "metadata-ref.txt"), metadataRef);
+    console.log(`\nMetadata reference: ${metadataRef}`);
 
     // Step 4: Set baseURI
-    const baseURI = `ipfs://${metadataCID}/`;
+    const baseURI = swarmBaseUri(metadataRef);
     if (!opts.skipBaseUri) {
       if (!(await confirm(`\nSet baseURI to ${baseURI}?`))) {
         console.log("Pipeline stopped before setting baseURI.");
@@ -133,7 +134,7 @@ export const pipelineCommand = new Command("pipeline")
     console.log(`  Groups uploaded: ${uploadResults.totalGroups}`);
     console.log(`  Items uploaded:  ${uploadResults.totalItems}`);
     console.log(`  Metadata files:  ${metadataResults.length}`);
-    console.log(`  Metadata CID:    ${metadataCID}`);
+    console.log(`  Metadata ref:    ${metadataRef}`);
     console.log(`  Base URI:        ${baseURI}`);
     if (mintTxHash) console.log(`  Mint TX:         ${mintTxHash}`);
     console.log(`  DB records:      ${dbRecords}`);
