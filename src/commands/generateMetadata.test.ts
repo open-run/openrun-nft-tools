@@ -61,23 +61,20 @@ describe("generate-metadata command", () => {
       groups: [
         {
           groupName: "avatar_face",
-          groupId: "grp-face",
           parentFolder: "avatar",
           category: "face",
           items: [
             {
-              name: "face1",
-              type: "folder",
-              cid: "QmFace1/face1",
-              ipfsUrl: "ipfs://QmFace1/face1",
-              fileId: "f-1",
+              name: "nose.png",
+              dir: "face1",
+              ref: "RefNose",
+              url: "https://gw.test/bzz/RefNose",
             },
             {
               name: "eyes.png",
-              type: "file",
-              cid: "QmEyes",
-              ipfsUrl: "ipfs://QmEyes",
-              fileId: "f-2",
+              dir: "",
+              ref: "RefEyes",
+              url: "https://gw.test/bzz/RefEyes",
             },
           ],
         },
@@ -112,6 +109,35 @@ describe("generate-metadata command", () => {
     expect(mockExit).toHaveBeenCalledWith(1);
   });
 
+  it("should exit with error when input JSON has the old pre-Swarm item shape", async () => {
+    const { cmd } = await setup();
+    const stalePath = path.join(tmpDir, "stale-grouped.json");
+    fs.writeFileSync(
+      stalePath,
+      JSON.stringify({
+        groups: [
+          {
+            groupName: "avatar_face",
+            groupId: "g1",
+            parentFolder: "avatar",
+            category: "face",
+            items: [
+              // old Pinata-era shape: `cid` instead of `ref`
+              { name: "eyes.png", type: "file", cid: "QmEyes", ipfsUrl: "ipfs://QmEyes", fileId: "f1" },
+            ],
+          },
+        ],
+        totalItems: 1,
+        totalGroups: 1,
+      })
+    );
+
+    await expect(runCommand(cmd, "--input", stalePath)).rejects.toThrow(
+      "process.exit"
+    );
+    expect(mockExit).toHaveBeenCalledWith(1);
+  });
+
   it("should generate grouped metadata from grouped upload results", async () => {
     const { cmd, mockGenerateMetadataFromGrouped } = await setup();
     const groupedResults = createGroupedUploadResults();
@@ -119,11 +145,11 @@ describe("generate-metadata command", () => {
 
     const metadataResults: GroupMetadataResult[] = [
       {
-        name: "face1",
-        nameHash: "hash-face1",
-        fileName: "hash-face1.json",
-        filePath: "/tmp/hash-face1.json",
-        imageCID: "QmFace1/face1",
+        name: "nose",
+        nameHash: "hash-nose",
+        fileName: "hash-nose.json",
+        filePath: "/tmp/hash-nose.json",
+        imageRef: "RefNose",
         category: "face",
         parentFolder: "avatar",
       },
@@ -149,7 +175,7 @@ describe("generate-metadata command", () => {
         nameHash: "hash-eyes",
         fileName: "hash-eyes.json",
         filePath: "/tmp/hash-eyes.json",
-        imageCID: "QmEyes",
+        imageRef: "RefEyes",
         category: "face",
         parentFolder: "avatar",
       },

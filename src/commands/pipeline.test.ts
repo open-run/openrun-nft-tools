@@ -9,7 +9,7 @@ vi.mock("../utils/confirm", () => ({
   confirm: vi.fn().mockResolvedValue(true),
 }));
 
-vi.mock("../services/pinataService", () => ({
+vi.mock("../services/swarmService", () => ({
   uploadImagesGrouped: vi.fn(),
   uploadMetadataFolder: vi.fn(),
 }));
@@ -35,10 +35,9 @@ vi.mock("../utils/mergeRecords", () => ({
 
 vi.mock("../config", () => ({
   config: {
-    pinataImagesJwt: "test-images-jwt",
-    pinataImagesGateway: "test-images-gateway",
-    pinataMetadataJwt: "test-metadata-jwt",
-    pinataMetadataGateway: "test-metadata-gateway",
+    swarmBeeApiUrl: "http://test:1633",
+    swarmStampBatchId: "deadbeef",
+    swarmGatewayUrl: "https://gw.test",
     imagesDir: "./images",
     metadataBaseName: "TestNFT",
     metadataBaseDescription: "Test description",
@@ -50,12 +49,11 @@ const groupedUploadResults: GroupedUploadResults = {
   groups: [
     {
       groupName: "avatar_bodyAcc",
-      groupId: "g1",
       parentFolder: "avatar",
       category: "bodyAcc",
       items: [
-        { name: "shoes1.png", type: "file", cid: "QmImg1", ipfsUrl: "ipfs://QmImg1", fileId: "f1" },
-        { name: "hat1.png", type: "file", cid: "QmImg2", ipfsUrl: "ipfs://QmImg2", fileId: "f2" },
+        { name: "shoes1.png", dir: "", ref: "QmImg1", url: "https://gw.test/bzz/QmImg1" },
+        { name: "hat1.png", dir: "", ref: "QmImg2", url: "https://gw.test/bzz/QmImg2" },
       ],
     },
   ],
@@ -67,10 +65,10 @@ const SHOES1_HASH = "43671215286460285519064560869858469109627812427442630255531
 const HAT1_HASH = "9461609608172118665651777138702215280681454915517173378429749245000416151811";
 
 const metadataResults: GroupMetadataResult[] = [
-  { name: "shoes1", nameHash: SHOES1_HASH, fileName: `${SHOES1_HASH}.json`, filePath: `/tmp/${SHOES1_HASH}.json`, imageCID: "QmImg1", category: "bodyAcc", parentFolder: "avatar" },
-  { name: "shoes1", nameHash: SHOES1_HASH, fileName: `${SHOES1_HASH}.json`, filePath: `/tmp/${SHOES1_HASH}.json`, imageCID: "QmThumb1", category: "bodyAcc", parentFolder: "thumbnail" },
-  { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageCID: "QmImg2", category: "bodyAcc", parentFolder: "avatar" },
-  { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageCID: "QmThumb2", category: "bodyAcc", parentFolder: "thumbnail" },
+  { name: "shoes1", nameHash: SHOES1_HASH, fileName: `${SHOES1_HASH}.json`, filePath: `/tmp/${SHOES1_HASH}.json`, imageRef: "QmImg1", category: "bodyAcc", parentFolder: "avatar" },
+  { name: "shoes1", nameHash: SHOES1_HASH, fileName: `${SHOES1_HASH}.json`, filePath: `/tmp/${SHOES1_HASH}.json`, imageRef: "QmThumb1", category: "bodyAcc", parentFolder: "thumbnail" },
+  { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageRef: "QmImg2", category: "bodyAcc", parentFolder: "avatar" },
+  { name: "hat1", nameHash: HAT1_HASH, fileName: `${HAT1_HASH}.json`, filePath: `/tmp/${HAT1_HASH}.json`, imageRef: "QmThumb2", category: "bodyAcc", parentFolder: "thumbnail" },
 ];
 
 const mergedRecords: NftWithTokens[] = [
@@ -79,12 +77,9 @@ const mergedRecords: NftWithTokens[] = [
       name: "shoes1",
       category: "body_acc",
       rarity: "common",
-      thumbnailCid: "QmThumb1",
-      thumbnailFile: null,
-      avatarCid: "QmImg1",
-      avatarFile: null,
-      avatar2Cid: null,
-      avatar2File: null,
+      thumbnailRef: "QmThumb1",
+      avatarRef: "QmImg1",
+      avatar2Ref: null,
     },
     tokens: [
       { tokenId: BigInt(SHOES1_HASH), imageRole: "thumbnail" },
@@ -96,12 +91,9 @@ const mergedRecords: NftWithTokens[] = [
       name: "hat1",
       category: "body_acc",
       rarity: "common",
-      thumbnailCid: "QmThumb2",
-      thumbnailFile: null,
-      avatarCid: "QmImg2",
-      avatarFile: null,
-      avatar2Cid: null,
-      avatar2File: null,
+      thumbnailRef: "QmThumb2",
+      avatarRef: "QmImg2",
+      avatar2Ref: null,
     },
     tokens: [
       { tokenId: BigInt(HAT1_HASH), imageRole: "thumbnail" },
@@ -129,7 +121,7 @@ describe("pipeline command", () => {
   });
 
   async function setup() {
-    const pinata = await import("../services/pinataService");
+    const swarm = await import("../services/swarmService");
     const metaSvc = await import("../services/metadataService");
     const contractSvc = await import("../services/contractService");
     const dbSvc = await import("../services/dbService");
@@ -151,8 +143,8 @@ describe("pipeline command", () => {
     });
 
     const mocks = {
-      mockUploadImagesGrouped: vi.mocked(pinata.uploadImagesGrouped),
-      mockUploadMetadataFolder: vi.mocked(pinata.uploadMetadataFolder),
+      mockUploadImagesGrouped: vi.mocked(swarm.uploadImagesGrouped),
+      mockUploadMetadataFolder: vi.mocked(swarm.uploadMetadataFolder),
       mockGenerateMetadataFromGrouped: vi.mocked(metaSvc.generateMetadataFromGrouped),
       mockSetBaseURI: vi.mocked(contractSvc.setBaseURI),
       mockMintBatchTokens,
@@ -192,7 +184,7 @@ describe("pipeline command", () => {
       "./test-images"
     );
     expect(s.mockUploadMetadataFolder).toHaveBeenCalledWith("./output/metadata");
-    expect(s.mockSetBaseURI).toHaveBeenCalledWith("ipfs://QmMetaCID/");
+    expect(s.mockSetBaseURI).toHaveBeenCalledWith("https://gw.test/bzz/QmMetaCID/");
     expect(s.mockMintBatchTokens).toHaveBeenCalledWith(
       "0xRecipient",
       [BigInt(SHOES1_HASH), BigInt(SHOES1_HASH), BigInt(HAT1_HASH), BigInt(HAT1_HASH)],
@@ -235,7 +227,7 @@ describe("pipeline command", () => {
     const outputDir = path.join(tmpDir, "output");
     expect(fs.existsSync(path.join(outputDir, "grouped-upload-results.json"))).toBe(true);
     expect(fs.existsSync(path.join(outputDir, "metadata-results.json"))).toBe(true);
-    expect(fs.existsSync(path.join(outputDir, "metadata-cid.txt"))).toBe(true);
+    expect(fs.existsSync(path.join(outputDir, "metadata-ref.txt"))).toBe(true);
     expect(fs.existsSync(path.join(outputDir, "mint-result.json"))).toBe(true);
   });
 

@@ -31,7 +31,7 @@ describe("mergeMetadataToRecords", () => {
     const filePath = path.join(dir, `${hash}.json`);
     const metadata = {
       name: "item",
-      image: "ipfs://QmTest/",
+      image: "https://gw.test/bzz/RefTest",
       attributes: [
         { trait_type: "category", value: "bodyAcc" },
         { trait_type: "rarity", value: "common" },
@@ -47,7 +47,7 @@ describe("mergeMetadataToRecords", () => {
     parentFolder: "avatar" | "thumbnail",
     opts: {
       nameHash?: string;
-      imageCID?: string;
+      imageRef?: string;
       category?: string;
       filePath?: string;
     } = {}
@@ -58,7 +58,7 @@ describe("mergeMetadataToRecords", () => {
       nameHash: hash,
       fileName: `${hash}.json`,
       filePath: opts.filePath ?? path.join(tmpDir, `${hash}.json`),
-      imageCID: opts.imageCID ?? `Qm${parentFolder}CID`,
+      imageRef: opts.imageRef ?? `Ref${parentFolder}`,
       category: opts.category ?? "bodyAcc",
       parentFolder,
     };
@@ -76,12 +76,12 @@ describe("mergeMetadataToRecords", () => {
     const entries: GroupMetadataResult[] = [
       makeEntry("shoes1", "avatar", {
         nameHash: "123456",
-        imageCID: "QmAvatar1",
+        imageRef: "RefAvatar1",
         filePath: avatarPath,
       }),
       makeEntry("shoes1", "thumbnail", {
         nameHash: "789012",
-        imageCID: "QmThumb1",
+        imageRef: "RefThumb1",
         filePath: thumbnailPath,
       }),
     ];
@@ -93,12 +93,9 @@ describe("mergeMetadataToRecords", () => {
       name: "shoes1",
       category: "body_acc",
       rarity: "common",
-      thumbnailCid: "QmThumb1",
-      thumbnailFile: null,
-      avatarCid: "QmAvatar1",
-      avatarFile: null,
-      avatar2Cid: null,
-      avatar2File: null,
+      thumbnailRef: "RefThumb1",
+      avatarRef: "RefAvatar1",
+      avatar2Ref: null,
     });
     expect(results[0].tokens).toHaveLength(2);
     expect(results[0].tokens).toEqual(
@@ -126,10 +123,10 @@ describe("mergeMetadataToRecords", () => {
     const path4 = writeMetadataJson(tmpDir, "bbb222-thumb");
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("shoes1", "avatar", { nameHash: "111111", imageCID: "QmAv1", category: "bodyAcc", filePath: path1 }),
-      makeEntry("shoes1", "thumbnail", { nameHash: "333333", imageCID: "QmTh1", category: "bodyAcc", filePath: path2 }),
-      makeEntry("hat1", "avatar", { nameHash: "222222", imageCID: "QmAv2", category: "headAcc", filePath: path3 }),
-      makeEntry("hat1", "thumbnail", { nameHash: "444444", imageCID: "QmTh2", category: "headAcc", filePath: path4 }),
+      makeEntry("shoes1", "avatar", { nameHash: "111111", imageRef: "RefAv1", category: "bodyAcc", filePath: path1 }),
+      makeEntry("shoes1", "thumbnail", { nameHash: "333333", imageRef: "RefTh1", category: "bodyAcc", filePath: path2 }),
+      makeEntry("hat1", "avatar", { nameHash: "222222", imageRef: "RefAv2", category: "headAcc", filePath: path3 }),
+      makeEntry("hat1", "thumbnail", { nameHash: "444444", imageRef: "RefTh2", category: "headAcc", filePath: path4 }),
     ];
 
     const results = mergeMetadataToRecords(entries);
@@ -139,23 +136,23 @@ describe("mergeMetadataToRecords", () => {
       name: "shoes1",
       category: "body_acc",
       rarity: "rare",
-      avatarCid: "QmAv1",
-      thumbnailCid: "QmTh1",
+      avatarRef: "RefAv1",
+      thumbnailRef: "RefTh1",
     });
     expect(results[1].nft).toMatchObject({
       name: "hat1",
       category: "head_acc",
       rarity: "epic",
-      avatarCid: "QmAv2",
-      thumbnailCid: "QmTh2",
+      avatarRef: "RefAv2",
+      thumbnailRef: "RefTh2",
     });
   });
 
-  it("should handle orphan with only avatar (no thumbnail) — thumbnailCid is null", () => {
+  it("should handle orphan with only avatar (no thumbnail) — thumbnailRef is null", () => {
     const avatarPath = writeMetadataJson(tmpDir, "100001");
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("lonely", "avatar", { nameHash: "100001", imageCID: "QmOnlyAvatar", filePath: avatarPath }),
+      makeEntry("lonely", "avatar", { nameHash: "100001", imageRef: "RefOnlyAvatar", filePath: avatarPath }),
     ];
 
     const results = mergeMetadataToRecords(entries);
@@ -163,19 +160,19 @@ describe("mergeMetadataToRecords", () => {
     expect(results).toHaveLength(1);
     expect(results[0].nft).toMatchObject({
       name: "lonely",
-      avatarCid: "QmOnlyAvatar",
-      thumbnailCid: null,
+      avatarRef: "RefOnlyAvatar",
+      thumbnailRef: null,
     });
     expect(results[0].tokens).toHaveLength(1);
     expect(results[0].tokens[0].imageRole).toBe("avatar");
     expect(console.warn).toHaveBeenCalled();
   });
 
-  it("should handle orphan with only thumbnail (no avatar) — avatarCid is null", () => {
+  it("should handle orphan with only thumbnail (no avatar) — avatarRef is null", () => {
     const thumbPath = writeMetadataJson(tmpDir, "100002");
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("solo", "thumbnail", { nameHash: "100002", imageCID: "QmOnlyThumb", filePath: thumbPath }),
+      makeEntry("solo", "thumbnail", { nameHash: "100002", imageRef: "RefOnlyThumb", filePath: thumbPath }),
     ];
 
     const results = mergeMetadataToRecords(entries);
@@ -183,8 +180,8 @@ describe("mergeMetadataToRecords", () => {
     expect(results).toHaveLength(1);
     expect(results[0].nft).toMatchObject({
       name: "solo",
-      avatarCid: null,
-      thumbnailCid: "QmOnlyThumb",
+      avatarRef: null,
+      thumbnailRef: "RefOnlyThumb",
     });
     expect(results[0].tokens).toHaveLength(1);
     expect(results[0].tokens[0].imageRole).toBe("thumbnail");
@@ -267,8 +264,8 @@ describe("mergeMetadataToRecords", () => {
     });
 
     const entries: GroupMetadataResult[] = [
-      makeEntry("앞_노란색 단발헤어", "avatar", { nameHash: "800001", imageCID: "QmFolder/앞_노란색 단발헤어.png", category: "hair", filePath: frontPath }),
-      makeEntry("뒤_노란색 단발헤어", "avatar", { nameHash: "800002", imageCID: "QmFolder/뒤_노란색 단발헤어.png", category: "hair", filePath: backPath }),
+      makeEntry("앞_노란색 단발헤어", "avatar", { nameHash: "800001", imageRef: "RefHairFront", category: "hair", filePath: frontPath }),
+      makeEntry("뒤_노란색 단발헤어", "avatar", { nameHash: "800002", imageRef: "RefHairBack", category: "hair", filePath: backPath }),
     ];
 
     const results = mergeMetadataToRecords(entries);
@@ -277,11 +274,9 @@ describe("mergeMetadataToRecords", () => {
     expect(results[0].nft).toMatchObject({
       name: "노란색 단발헤어",
       category: "hair",
-      avatarCid: "QmFolder",
-      avatarFile: "앞_노란색 단발헤어.png",
-      avatar2Cid: "QmFolder",
-      avatar2File: "뒤_노란색 단발헤어.png",
-      thumbnailCid: null,
+      avatarRef: "RefHairFront",
+      avatar2Ref: "RefHairBack",
+      thumbnailRef: null,
     });
     expect(results[0].tokens).toHaveLength(2);
     expect(results[0].tokens).toEqual(
@@ -291,30 +286,6 @@ describe("mergeMetadataToRecords", () => {
       ])
     );
     expect(console.warn).toHaveBeenCalled(); // no thumbnail warning
-  });
-
-  it("should split folder CID/filename correctly", () => {
-    const fp = writeMetadataJson(tmpDir, "900001");
-
-    const entries: GroupMetadataResult[] = [
-      makeEntry("옷1-1", "avatar", { nameHash: "900001", imageCID: "QmFolderCID/옷1-1.png", category: "top", filePath: fp }),
-    ];
-
-    const results = mergeMetadataToRecords(entries);
-    expect(results[0].nft.avatarCid).toBe("QmFolderCID");
-    expect(results[0].nft.avatarFile).toBe("옷1-1.png");
-  });
-
-  it("should set filename to null for direct file CIDs", () => {
-    const fp = writeMetadataJson(tmpDir, "900002");
-
-    const entries: GroupMetadataResult[] = [
-      makeEntry("skin1", "avatar", { nameHash: "900002", imageCID: "QmDirectCID", category: "skin", filePath: fp }),
-    ];
-
-    const results = mergeMetadataToRecords(entries);
-    expect(results[0].nft.avatarCid).toBe("QmDirectCID");
-    expect(results[0].nft.avatarFile).toBeNull();
   });
 
   it("should return empty array for empty input", () => {

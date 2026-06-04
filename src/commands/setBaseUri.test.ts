@@ -9,7 +9,9 @@ vi.mock("../services/contractService", () => ({
 }));
 
 vi.mock("../config", () => ({
-  config: {},
+  config: {
+    swarmGatewayUrl: "https://gw.test",
+  },
 }));
 
 describe("set-base-uri command", () => {
@@ -47,52 +49,45 @@ describe("set-base-uri command", () => {
     return parent.parseAsync(["node", "test", "set-base-uri", ...args]);
   }
 
-  it("should use CID from --cid option with ipfs:// protocol", async () => {
+  it("should build a gateway baseURI from the --ref option", async () => {
     const { cmd, mockSetBaseURI } = await setup();
     mockSetBaseURI.mockResolvedValue("0xtxhash123");
 
-    await runCommand(cmd, "--cid", "QmTestCID/metadata");
+    await runCommand(cmd, "--ref", "RefTest");
 
-    expect(mockSetBaseURI).toHaveBeenCalledWith("ipfs://QmTestCID/metadata/");
+    expect(mockSetBaseURI).toHaveBeenCalledWith(
+      "https://gw.test/bzz/RefTest/"
+    );
   });
 
-  it("should use CID from output/metadata-cid.txt when --cid is not provided", async () => {
+  it("should use reference from output/metadata-ref.txt when --ref is not provided", async () => {
     const { cmd, mockSetBaseURI } = await setup();
     fs.mkdirSync(path.join(tmpDir, "output"), { recursive: true });
     fs.writeFileSync(
-      path.join(tmpDir, "output", "metadata-cid.txt"),
-      "QmFromFile/metadata\n"
+      path.join(tmpDir, "output", "metadata-ref.txt"),
+      "RefFromFile\n"
     );
     mockSetBaseURI.mockResolvedValue("0xtxhash456");
 
     await runCommand(cmd);
 
-    expect(mockSetBaseURI).toHaveBeenCalledWith("ipfs://QmFromFile/metadata/");
+    expect(mockSetBaseURI).toHaveBeenCalledWith(
+      "https://gw.test/bzz/RefFromFile/"
+    );
   });
 
-  it("should exit with error when no CID and no metadata-cid.txt file", async () => {
+  it("should exit with error when no reference and no metadata-ref.txt file", async () => {
     const { cmd } = await setup();
 
     await expect(runCommand(cmd)).rejects.toThrow("process.exit");
     expect(mockExit).toHaveBeenCalledWith(1);
   });
 
-  it("should use HTTPS gateway URL when --gateway flag is set", async () => {
-    const { cmd, mockSetBaseURI } = await setup();
-    mockSetBaseURI.mockResolvedValue("0xtxhash789");
-
-    await runCommand(cmd, "--cid", "QmTestCID/metadata", "--gateway");
-
-    expect(mockSetBaseURI).toHaveBeenCalledWith(
-      "https://gateway.pinata.cloud/ipfs/QmTestCID/metadata/"
-    );
-  });
-
   it("should log the transaction hash on success", async () => {
     const { cmd, mockSetBaseURI } = await setup();
     mockSetBaseURI.mockResolvedValue("0xabc123");
 
-    await runCommand(cmd, "--cid", "QmTest");
+    await runCommand(cmd, "--ref", "RefTest");
 
     const logs = (console.log as ReturnType<typeof vi.fn>).mock.calls.map(
       (c) => c[0]

@@ -5,6 +5,7 @@ import os from "os";
 import { keccak256, toUtf8Bytes } from "ethers";
 import type { GroupedUploadResults } from "../types";
 import { generateMetadataFromGrouped } from "./metadataService";
+import { swarmBzzUrl } from "../utils/swarmUrl";
 
 describe("metadataService", () => {
   let tmpDir: string;
@@ -24,11 +25,10 @@ describe("metadataService", () => {
       groups: [
         {
           groupName: "avatar_bodyAcc",
-          groupId: "g1",
           parentFolder: "avatar",
           category: "bodyAcc",
           items: [
-            { name: "shoes1.png", type: "file", cid: "QmShoes1", ipfsUrl: "ipfs://QmShoes1", fileId: "f1" },
+            { name: "shoes1.png", dir: "", ref: "RefShoes1", url: "https://gw.test/bzz/RefShoes1" },
           ],
         },
       ],
@@ -43,17 +43,16 @@ describe("metadataService", () => {
     expect(results[0].fileName).toBe(`${expectedHash}.json`);
   });
 
-  it("should generate one metadata per flat file item", () => {
+  it("should generate one metadata per item", () => {
     const input: GroupedUploadResults = {
       groups: [
         {
           groupName: "avatar_bodyAcc",
-          groupId: "g1",
           parentFolder: "avatar",
           category: "bodyAcc",
           items: [
-            { name: "flag.png", type: "file", cid: "QmFlag", ipfsUrl: "ipfs://QmFlag", fileId: "f1" },
-            { name: "shield.png", type: "file", cid: "QmShield", ipfsUrl: "ipfs://QmShield", fileId: "f2" },
+            { name: "flag.png", dir: "", ref: "RefFlag", url: "https://gw.test/bzz/RefFlag" },
+            { name: "shield.png", dir: "", ref: "RefShield", url: "https://gw.test/bzz/RefShield" },
           ],
         },
       ],
@@ -65,13 +64,13 @@ describe("metadataService", () => {
 
     expect(results).toHaveLength(2);
     expect(results[0].name).toBe("flag");
-    expect(results[0].imageCID).toBe("QmFlag");
+    expect(results[0].imageRef).toBe("RefFlag");
     expect(results[1].name).toBe("shield");
-    expect(results[1].imageCID).toBe("QmShield");
+    expect(results[1].imageRef).toBe("RefShield");
 
     // Check written JSON
     const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
-    expect(json.image).toBe("ipfs://QmFlag");
+    expect(json.image).toBe(swarmBzzUrl("RefFlag"));
     expect(json.attributes).toContainEqual({
       trait_type: "image_type",
       value: "avatar",
@@ -82,72 +81,16 @@ describe("metadataService", () => {
     });
   });
 
-  it("should expand folder items into per-child-image metadata", () => {
+  it("should treat items from nested subfolders the same as flat items", () => {
     const input: GroupedUploadResults = {
       groups: [
         {
           groupName: "avatar_face",
-          groupId: "g1",
           parentFolder: "avatar",
           category: "face",
           items: [
-            {
-              name: "face1",
-              type: "folder",
-              cid: "QmFace1Dir",
-              ipfsUrl: "ipfs://QmFace1Dir",
-              fileId: "d1",
-              children: ["eyes.png", "mouth.png"],
-            },
-          ],
-        },
-      ],
-      totalItems: 1,
-      totalGroups: 1,
-    };
-
-    const results = generateMetadataFromGrouped(input, tmpDir);
-
-    expect(results).toHaveLength(2);
-
-    // First child: eyes
-    expect(results[0].name).toBe("eyes");
-    expect(results[0].imageCID).toBe("QmFace1Dir/eyes.png");
-    const eyesJson = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
-    expect(eyesJson.image).toBe("ipfs://QmFace1Dir/eyes.png");
-    expect(eyesJson.name).toBe("eyes");
-    expect(eyesJson.attributes).toContainEqual({
-      trait_type: "image_type",
-      value: "avatar",
-    });
-    expect(eyesJson.attributes).toContainEqual({
-      trait_type: "rarity",
-      value: "common",
-    });
-
-    // Second child: mouth
-    expect(results[1].name).toBe("mouth");
-    expect(results[1].imageCID).toBe("QmFace1Dir/mouth.png");
-  });
-
-  it("should handle mixed flat files and folder items", () => {
-    const input: GroupedUploadResults = {
-      groups: [
-        {
-          groupName: "avatar_mixed",
-          groupId: "g1",
-          parentFolder: "avatar",
-          category: "mixed",
-          items: [
-            { name: "logo.png", type: "file", cid: "QmLogo", ipfsUrl: "ipfs://QmLogo", fileId: "f1" },
-            {
-              name: "variant1",
-              type: "folder",
-              cid: "QmVar1Dir",
-              ipfsUrl: "ipfs://QmVar1Dir",
-              fileId: "d1",
-              children: ["alt.png"],
-            },
+            { name: "eyes.png", dir: "face1", ref: "RefEyes", url: "https://gw.test/bzz/RefEyes" },
+            { name: "mouth.png", dir: "face1", ref: "RefMouth", url: "https://gw.test/bzz/RefMouth" },
           ],
         },
       ],
@@ -158,67 +101,15 @@ describe("metadataService", () => {
     const results = generateMetadataFromGrouped(input, tmpDir);
 
     expect(results).toHaveLength(2);
-    expect(results[0].name).toBe("logo");
-    expect(results[0].imageCID).toBe("QmLogo");
-    expect(results[1].name).toBe("alt");
-    expect(results[1].imageCID).toBe("QmVar1Dir/alt.png");
-  });
-
-  it("should skip folder items without children and no imagesDir", () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const input: GroupedUploadResults = {
-      groups: [
-        {
-          groupName: "avatar_face",
-          groupId: "g1",
-          parentFolder: "avatar",
-          category: "face",
-          items: [
-            { name: "face1", type: "folder", cid: "QmFace1", ipfsUrl: "ipfs://QmFace1", fileId: "d1" },
-          ],
-        },
-      ],
-      totalItems: 1,
-      totalGroups: 1,
-    };
-
-    const results = generateMetadataFromGrouped(input, tmpDir);
-
-    expect(results).toHaveLength(0);
-  });
-
-  it("should resolve children from filesystem when not in JSON", () => {
-    // Create fake images dir: imagesDir/avatar/face/face1/eyes.png
-    const imagesDir = path.join(tmpDir, "images");
-    const folderPath = path.join(imagesDir, "avatar", "face", "face1");
-    fs.mkdirSync(folderPath, { recursive: true });
-    fs.writeFileSync(path.join(folderPath, "eyes.png"), "fake");
-    fs.writeFileSync(path.join(folderPath, "mouth.png"), "fake");
-
-    const outputDir = path.join(tmpDir, "output");
-    const input: GroupedUploadResults = {
-      groups: [
-        {
-          groupName: "avatar_face",
-          groupId: "g1",
-          parentFolder: "avatar",
-          category: "face",
-          items: [
-            { name: "face1", type: "folder", cid: "QmFace1Dir", ipfsUrl: "ipfs://QmFace1Dir", fileId: "d1" },
-          ],
-        },
-      ],
-      totalItems: 1,
-      totalGroups: 1,
-    };
-
-    const results = generateMetadataFromGrouped(input, outputDir, imagesDir);
-
-    expect(results).toHaveLength(2);
     expect(results[0].name).toBe("eyes");
-    expect(results[0].imageCID).toBe("QmFace1Dir/eyes.png");
-    expect(results[1].name).toBe("mouth");
-    expect(results[1].imageCID).toBe("QmFace1Dir/mouth.png");
+    expect(results[0].imageRef).toBe("RefEyes");
+    const eyesJson = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
+    expect(eyesJson.image).toBe(swarmBzzUrl("RefEyes"));
+    expect(eyesJson.name).toBe("eyes");
+
+    // tokenId derives from the basename, not the subfolder
+    const expectedHash = BigInt(keccak256(toUtf8Bytes("avatar/eyes"))).toString();
+    expect(results[0].nameHash).toBe(expectedHash);
   });
 
   it("should set correct category and parentFolder from group", () => {
@@ -226,11 +117,10 @@ describe("metadataService", () => {
       groups: [
         {
           groupName: "thumbnail_shoes",
-          groupId: "g1",
           parentFolder: "thumbnail",
           category: "shoes",
           items: [
-            { name: "boot.png", type: "file", cid: "QmBoot", ipfsUrl: "ipfs://QmBoot", fileId: "f1" },
+            { name: "boot.png", dir: "", ref: "RefBoot", url: "https://gw.test/bzz/RefBoot" },
           ],
         },
       ],
@@ -255,7 +145,7 @@ describe("metadataService", () => {
     });
   });
 
-  it("resolves rarity from images/rarity.json for flat files", () => {
+  it("resolves rarity from images/rarity.json by file base name", () => {
     const imagesDir = path.join(tmpDir, "images");
     fs.mkdirSync(imagesDir, { recursive: true });
     fs.writeFileSync(
@@ -269,11 +159,10 @@ describe("metadataService", () => {
       groups: [
         {
           groupName: "avatar_shoes",
-          groupId: "g1",
           parentFolder: "avatar",
           category: "shoes",
           items: [
-            { name: "shoes1.png", type: "file", cid: "QmS1", ipfsUrl: "ipfs://QmS1", fileId: "f1" },
+            { name: "shoes1.png", dir: "", ref: "RefS1", url: "https://gw.test/bzz/RefS1" },
           ],
         },
       ],
@@ -288,32 +177,60 @@ describe("metadataService", () => {
     expect(json.attributes).toContainEqual({ trait_type: "rarity", value: "rare" });
   });
 
-  it("applies folder-level rarity to all children from rarity.json", () => {
+  it("resolves rarity by subfolder name for nested items (rarity.json keys folders)", () => {
     const imagesDir = path.join(tmpDir, "images");
     fs.mkdirSync(imagesDir, { recursive: true });
     fs.writeFileSync(
       path.join(imagesDir, "rarity.json"),
       JSON.stringify({
-        rare: { avatar: ["skin2"] },
+        rare: { thumbnail: ["top2"] },
       })
     );
 
     const input: GroupedUploadResults = {
       groups: [
         {
-          groupName: "avatar_skin",
-          groupId: "g1",
-          parentFolder: "avatar",
-          category: "skin",
+          groupName: "thumbnail_top",
+          parentFolder: "thumbnail",
+          category: "top",
           items: [
-            {
-              name: "skin2",
-              type: "folder",
-              cid: "QmSkin2",
-              ipfsUrl: "ipfs://QmSkin2",
-              fileId: "d1",
-              children: ["variantA.png"],
-            },
+            { name: "옷2-1.png", dir: "top2", ref: "RefT21", url: "https://gw.test/bzz/RefT21" },
+            { name: "옷2-2.png", dir: "top2", ref: "RefT22", url: "https://gw.test/bzz/RefT22" },
+          ],
+        },
+      ],
+      totalItems: 2,
+      totalGroups: 1,
+    };
+
+    const out = path.join(tmpDir, "meta");
+    const results = generateMetadataFromGrouped(input, out, imagesDir);
+
+    for (const r of results) {
+      const json = JSON.parse(fs.readFileSync(r.filePath, "utf-8"));
+      expect(json.attributes).toContainEqual({ trait_type: "rarity", value: "rare" });
+    }
+  });
+
+  it("resolves rarity when rarity.json keys are NFC but filenames are NFD (macOS)", () => {
+    const imagesDir = path.join(tmpDir, "images");
+    fs.mkdirSync(imagesDir, { recursive: true });
+    const nfcKey = "네온옐로우반바지"; // human-edited JSON is NFC
+    fs.writeFileSync(
+      path.join(imagesDir, "rarity.json"),
+      JSON.stringify({ rare: { avatar: [nfcKey] } })
+    );
+
+    const nfdName = nfcKey.normalize("NFD"); // macOS filesystem names are NFD
+    expect(nfdName).not.toBe(nfcKey); // sanity: the encodings differ
+    const input: GroupedUploadResults = {
+      groups: [
+        {
+          groupName: "avatar_pants",
+          parentFolder: "avatar",
+          category: "pants",
+          items: [
+            { name: `${nfdName}.png`, dir: "", ref: "RefP", url: "https://gw.test/bzz/RefP" },
           ],
         },
       ],
@@ -326,5 +243,42 @@ describe("metadataService", () => {
 
     const json = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
     expect(json.attributes).toContainEqual({ trait_type: "rarity", value: "rare" });
+  });
+
+  it("prefers file-level rarity over subfolder rarity when both are keyed", () => {
+    const imagesDir = path.join(tmpDir, "images");
+    fs.mkdirSync(imagesDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(imagesDir, "rarity.json"),
+      JSON.stringify({
+        epic: { avatar: ["special"] },
+        rare: { avatar: ["pack1"] },
+      })
+    );
+
+    const input: GroupedUploadResults = {
+      groups: [
+        {
+          groupName: "avatar_misc",
+          parentFolder: "avatar",
+          category: "misc",
+          items: [
+            { name: "special.png", dir: "pack1", ref: "RefSp", url: "https://gw.test/bzz/RefSp" },
+            { name: "plain.png", dir: "pack1", ref: "RefPl", url: "https://gw.test/bzz/RefPl" },
+          ],
+        },
+      ],
+      totalItems: 2,
+      totalGroups: 1,
+    };
+
+    const out = path.join(tmpDir, "meta");
+    const results = generateMetadataFromGrouped(input, out, imagesDir);
+
+    const specialJson = JSON.parse(fs.readFileSync(results[0].filePath, "utf-8"));
+    expect(specialJson.attributes).toContainEqual({ trait_type: "rarity", value: "epic" });
+
+    const plainJson = JSON.parse(fs.readFileSync(results[1].filePath, "utf-8"));
+    expect(plainJson.attributes).toContainEqual({ trait_type: "rarity", value: "rare" });
   });
 });
