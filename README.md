@@ -1,13 +1,14 @@
 # OpenRun NFT Tools
 
-CLI toolset for mass-uploading images to Pinata IPFS, generating ERC-1155 metadata, minting NFTs on the OpenRun contract, and syncing NFT data to MySQL.
+CLI toolset for mass-uploading images to [Swarm](https://www.ethswarm.org/) (decentralized storage), generating ERC-1155 metadata, minting NFTs on the OpenRun contract, and syncing NFT data to MySQL.
 
 ## Prerequisites
 
 - Node.js (v18+)
 - npm
-- A [Pinata](https://pinata.cloud) account with JWT token
-- Access to an OpenRun ERC-1155 contract (Status Network Sepolia)
+- A running [Bee](https://docs.ethswarm.org/) node (light or full mode) with a usable **postage stamp batch**
+- A Swarm gateway URL for public reads (your own node-backed gateway or the public `https://api.gateway.ethswarm.org`)
+- Access to an OpenRun ERC-1155 contract (Base Sepolia)
 - MySQL database (for `sync-db` step)
 
 ## Installation
@@ -16,6 +17,27 @@ CLI toolset for mass-uploading images to Pinata IPFS, generating ERC-1155 metada
 npm install
 cp .env.example .env
 # Edit .env with your credentials
+```
+
+## How storage works
+
+- **Every image is uploaded individually** and gets its own permanent, content-addressed Swarm reference (64-char hex). Nested category subfolders are flattened — each file inside becomes its own item.
+- References never change: adding new images later doesn't disturb existing ones, and re-uploading identical content is free (chunks are deduplicated by content address).
+- Uploads are **pinned** on the Bee node (`pin: true`) so its garbage collection never evicts content your gateway serves, and pushed to the network synchronously (`deferred: false`).
+- Public URLs are built as `${SWARM_GATEWAY_URL}/bzz/<ref>` — used in each metadata `image` field and the contract baseURI.
+- Image basenames must be **unique per parent folder** (`avatar/`, `thumbnail/`): token IDs are `keccak256("<parent>/<name>")`, so `upload-images` fail-fast aborts if two files (NFC-normalized) would collide.
+
+### Expected images directory layout
+
+```
+images/
+  rarity.json            - optional rarity mapping (keys file basenames or subfolder names)
+  avatar/                - parent folder (one token per image)
+    bodyAcc/             - category: flat image files
+    top/                 - category: may contain nested subfolders
+      top1/              -   ...whose images are flattened into the category
+  thumbnail/
+    ...
 ```
 
 ## Step-by-Step Workflow
@@ -29,8 +51,8 @@ npm run upload-images
 ```
 
 - **Reads**: Image files from `IMAGES_DIR` (default `./images`)
-- **Produces**: `./output/grouped-upload-results.json`
-- **Verify**: Check your Pinata dashboard for uploaded files. Review the JSON output to confirm all images were uploaded with valid CIDs.
+- **Produces**: `./output/grouped-upload-results.json` — one item per image with its Swarm `ref` and gateway `url`
+- **Verify**: Open a few `url` values from the JSON in a browser. Pin status can be checked with `curl $SWARM_BEE_API_URL/pins/<ref>` (200 = pinned).
 
 ### Step 2: Generate Metadata
 
@@ -38,9 +60,9 @@ npm run upload-images
 npm run generate-metadata
 ```
 
-- **Reads**: `./output/grouped-upload-results.json`
+- **Reads**: `./output/grouped-upload-results.json` (and `images/rarity.json` if present)
 - **Produces**: `./output/metadata/*.json` and `./output/metadata-results.json`
-- **Verify**: Open the JSON files in `./output/metadata/` to confirm each token has correct `name`, `description`, and `image` URI pointing to the Pinata gateway.
+- **Verify**: Open the JSON files in `./output/metadata/` to confirm each token has correct `name`, `description`, and an `image` URL pointing to your Swarm gateway.
 
 ### Step 3: Upload Metadata
 
@@ -48,9 +70,14 @@ npm run generate-metadata
 npm run upload-metadata
 ```
 
-- **Reads**: `./output/metadata/` folder
-- **Produces**: `./output/metadata-cid.txt`
-- **Verify**: Open `metadata-cid.txt` and check the CID on an IPFS gateway (e.g. `https://<your-gateway>.mypinata.cloud/ipfs/<CID>/`).
+- **Reads**: `./output/metadata/` folder (uploaded as a single Swarm collection)
+- **Produces**: `./output/metadata-ref.txt`
+- **Verify**: Fetch one token through the gateway — note that the bare collection root (`/bzz/<ref>/`) returns 404 because the manifest has no index document; always append a file path:
+
+  ```bash
+  TOKEN=$(ls output/metadata | head -1 | sed 's/\.json$//')
+  curl "$SWARM_GATEWAY_URL/bzz/$(cat output/metadata-ref.txt)/$TOKEN.json"
+  ```
 
 ### Step 4: Set Base URI
 
@@ -58,9 +85,9 @@ npm run upload-metadata
 npm run set-base-uri
 ```
 
-- **Reads**: `./output/metadata-cid.txt`
+- **Reads**: `./output/metadata-ref.txt` (or pass `--ref <ref>`)
 - **Produces**: On-chain transaction setting `baseURI` on the contract
-- **Verify**: Confirm the transaction on a block explorer (Status Network Sepolia). The base URI should be `ipfs://<CID>/` with a trailing slash.
+- **Verify**: Confirm the transaction on a block explorer (Base Sepolia). The base URI should be `${SWARM_GATEWAY_URL}/bzz/<ref>/` with a trailing slash — the contract appends `<tokenId>.json`.
 
 ### Step 5: Mint Tokens
 
@@ -70,7 +97,7 @@ npm run mint-tokens -- --to <wallet-address>
 
 - **Reads**: `./output/metadata-results.json`, CLI flags (`--to`, optional `--amount`)
 - **Produces**: On-chain mint transaction(s)
-- **Note**: Token IDs are derived from SHA3-256 hashes of image filenames (not sequential integers)
+- **Note**: Token IDs are keccak256 hashes of `"<parent>/<image basename>"` (not sequential integers)
 - **Verify**: Check the recipient's token balance on the block explorer.
 
 ### Step 6: Sync to Database
@@ -80,17 +107,26 @@ npm run sync-db
 ```
 
 - **Reads**: `./output/metadata-results.json`
-- **Produces**: Records in the `tb_nfts` MySQL table (creates the table if it doesn't exist)
-- **Note**: Merges avatar and thumbnail entries by name into a single row with both CIDs. Orphans (avatar-only or thumbnail-only) are allowed with nullable CID columns.
+- **Produces**: Records in the `tb_nfts` MySQL table (table is rebuilt on each sync)
+- **Note**: Merges avatar and thumbnail entries by name into a single row with bare Swarm references in `thumbnail_ref` / `avatar_ref` / `avatar2_ref` (`avatar2_ref` holds the 뒤_-prefixed back image of hair items). Orphans (avatar-only or thumbnail-only) are allowed with nullable columns. Consumers build public URLs as `${SWARM_GATEWAY_URL}/bzz/<ref>`.
 - **Verify**: Query the database to confirm records were inserted correctly.
 
 ## One-Shot Pipeline
 
-To run all steps at once without manual verification between steps:
+To run all steps at once with confirmation prompts between steps:
 
 ```bash
 npm run pipeline -- --to <wallet-address> --dir ./images
 ```
+
+## Adding to the Collection Later
+
+The collection is designed to grow:
+
+1. Drop the new image files into `images/` (unique basenames per parent folder!) and run `upload-images` — existing images re-resolve to their old references for free; only new content is uploaded.
+2. Run `generate-metadata` + `upload-metadata` — the **full** metadata folder is regenerated and re-uploaded, producing a new metadata reference.
+3. Run `set-base-uri` to re-point the contract at the new metadata reference (old tokens keep resolving — their `<tokenId>.json` files are included in the new folder).
+4. Mint the new tokens and `sync-db`.
 
 ## Environment Variables
 
@@ -98,10 +134,9 @@ See `.env.example` for all required variables:
 
 | Variable | Description |
 |----------|-------------|
-| `PINATA_IMAGES_JWT` | Pinata API JWT token for the images account |
-| `PINATA_IMAGES_GATEWAY` | Pinata gateway domain for the images account |
-| `PINATA_METADATA_JWT` | Pinata API JWT token for the metadata account |
-| `PINATA_METADATA_GATEWAY` | Pinata gateway domain for the metadata account |
+| `SWARM_BEE_API_URL` | Bee node HTTP API (e.g. `http://localhost:1633`) — used for uploads |
+| `SWARM_STAMP_BATCH_ID` | Postage stamp batch ID used to stamp uploads |
+| `SWARM_GATEWAY_URL` | Swarm API Gateway you would like the public to use to read your uploaded data. Default: public gateway |
 | `RPC_URL` | Blockchain RPC endpoint |
 | `PRIVATE_KEY` | Wallet private key for contract transactions |
 | `CONTRACT_ADDRESS` | Deployed OpenRun contract address |
@@ -121,16 +156,19 @@ src/
   config/index.ts       - Environment configuration
   types/index.ts        - TypeScript interfaces
   services/
-    pinataService.ts    - Pinata IPFS upload (images + metadata folder)
+    swarmService.ts     - Swarm upload via bee-js (per-image + metadata collection)
     metadataService.ts  - ERC-1155 metadata JSON generation
     contractService.ts  - OpenRun contract interaction (ethers.js)
     dbService.ts        - MySQL tb_nfts CRUD operations
   utils/
-    mergeRecords.ts     - Merge avatar/thumbnail metadata into NFTRecords
+    swarmUrl.ts         - Build gateway URLs (bzz) for image refs and baseURI
+    mergeRecords.ts     - Merge avatar/thumbnail metadata into NFT records
+    rarityIndex.ts      - Resolve rarity from images/rarity.json
+    confirm.ts          - Interactive yes/no prompt for pipeline steps
   commands/
     uploadImages.ts     - CLI: upload images
-    generateMetadata.ts - CLI: generate + upload metadata
-    uploadMetadata.ts   - CLI: upload metadata folder to Pinata
+    generateMetadata.ts - CLI: generate metadata JSONs
+    uploadMetadata.ts   - CLI: upload metadata folder to Swarm
     setBaseUri.ts       - CLI: set contract baseURI
     mintTokens.ts       - CLI: mint tokens
     syncDb.ts           - CLI: sync to database
@@ -141,4 +179,4 @@ src/
 ## Related
 
 - **Contract repo**: `openrun-contract` (Foundry, Solidity)
-- **Contract**: OpenRun ERC-1155 on Status Network Sepolia
+- **Contract**: OpenRun ERC-1155 on Base Sepolia
